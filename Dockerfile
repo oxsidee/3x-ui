@@ -36,6 +36,7 @@ RUN ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
 # Stage: Final Image of 3x-ui
 # ========================================================
 FROM alpine
+LABEL org.opencontainers.image.source="https://github.com/oxsidee/3x-ui"
 ENV TZ=Asia/Tehran
 WORKDIR /app
 

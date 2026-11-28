@@ -113,8 +113,10 @@
      Используется кнопкой обновления, обновлением нод с главной, меню `x-ui` и
      задачей автообновления (раз в 30 мин, настройка `panelAutoUpdate`,
      включена по умолчанию; повтор той же версии не чаще раза в сутки).
-   - Главная в Docker сама себя не обновляет: образ из ghcr и таймер из
-     `deploy/master/`.
+   - Docker-установки (главная и Docker-ноды) сами себя не обновляют: нужен
+     образ из ghcr и хостовый таймер, его ставит
+     `deploy/docker/install-auto-update.sh <папка с compose>` (раз в 30 мин,
+     обновляет только сервис с образом форка; при `build:` отказывается).
 
 6. **Темы панели** (`feat/panel-theme`).
    - Настройка `panelTheme` (`default` | `iscreation`), выбор в Settings →
@@ -156,8 +158,8 @@
 ### Деплой
 - Релиз: merge в `iscreation`, затем тег `isc-<версия>-<номер>` и push тега.
 - Главная панель: Docker, `image: ghcr.io/oxsidee/3x-ui:latest` (пакет должен
-  быть публичным), обновление — `docker compose pull 3x-ui && docker compose up -d 3x-ui`
-  или таймер `deploy/master/` (ждёт compose в `/opt/3x-ui`).
+  быть публичным). Автообновление один раз включается в папке с compose:
+  `bash <(curl -fLs https://raw.githubusercontent.com/oxsidee/3x-ui/iscreation/deploy/docker/install-auto-update.sh) "$PWD"`.
 - Ноды (RU/NL): этот же форк. Первый переход с upstream — бэкап БД ноды, затем
   `bash <(curl -fLs https://raw.githubusercontent.com/oxsidee/3x-ui/iscreation/internal/web/service/panel/fork_update.sh)`;
   дальше нода обновляется сама.
