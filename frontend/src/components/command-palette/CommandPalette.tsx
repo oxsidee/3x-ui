@@ -41,6 +41,7 @@ import { PANEL_ROUTES } from '@/routes/panelRoutes';
 import type { ClientRecord, InboundOption } from '@/schemas/client';
 import { commandPaletteStore, useCommandPalette } from './useCommandPalette';
 import './CommandPalette.css';
+import { themedColor } from '@/themes/colors';
 
 interface PaletteItem {
   id: string;
@@ -90,7 +91,7 @@ export default function CommandPalette() {
   const { t } = useTranslation();
   const [messageApi, messageContextHolder] = message.useMessage();
   const navigate = useNavigate();
-  const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig } = useTheme();
+  const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig, uiTheme } = useTheme();
   const { isOpen, close } = useCommandPalette();
   const { allSetting } = useAllSettings();
   const { data: inbounds = [] } = useInboundOptions();
@@ -286,9 +287,9 @@ export default function CommandPalette() {
           title: c.email,
           subtitle: `${trafficUsed} / ${trafficTotal}${c.comment ? ` · ${c.comment}` : ''}`,
           icon: isOnline ? (
-            <CheckCircleFilled aria-hidden style={{ color: '#52c41a' }} />
+            <CheckCircleFilled aria-hidden style={{ color: themedColor('#52c41a') }} />
           ) : (
-            <CloseCircleFilled aria-hidden style={{ color: '#ff4d4f' }} />
+            <CloseCircleFilled aria-hidden style={{ color: themedColor('#ff4d4f') }} />
           ),
           action: () => {
             close();
@@ -355,7 +356,7 @@ export default function CommandPalette() {
         category: 'inbounds',
         title: ib.remark || ib.tag || `Inbound #${ib.id}`,
         subtitle: `Port ${ib.port || ''}`,
-        icon: <ImportOutlined aria-hidden style={{ color: '#1677ff' }} />,
+        icon: <ImportOutlined aria-hidden style={{ color: themedColor('#1677ff') }} />,
         tag:
           tags.length > 0 ? (
             <div style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>{tags}</div>
@@ -544,7 +545,7 @@ export default function CommandPalette() {
         title: t('commandPalette.restartXray'),
         subtitle: t('pages.index.restartXray'),
         keywords: ['restart', 'xray restart', 'reboot xray'],
-        icon: <ReloadOutlined aria-hidden style={{ color: '#faad14' }} />,
+        icon: <ReloadOutlined aria-hidden style={{ color: themedColor('#faad14') }} />,
         action: restartXray,
       },
       {
@@ -562,7 +563,7 @@ export default function CommandPalette() {
         title: t('pages.inbounds.addInbound'),
         subtitle: t('menu.inbounds'),
         keywords: ['add inbound', 'create inbound', 'new port', 'new inbound'],
-        icon: <PlusOutlined aria-hidden style={{ color: '#52c41a' }} />,
+        icon: <PlusOutlined aria-hidden style={{ color: themedColor('#52c41a') }} />,
         action: () => {
           close();
           navigate('/inbounds');
@@ -574,7 +575,7 @@ export default function CommandPalette() {
         title: t('pages.clients.addClient'),
         subtitle: t('menu.clients'),
         keywords: ['add client', 'create user', 'new client', 'new user'],
-        icon: <PlusOutlined aria-hidden style={{ color: '#52c41a' }} />,
+        icon: <PlusOutlined aria-hidden style={{ color: themedColor('#52c41a') }} />,
         action: () => {
           close();
           navigate('/clients');
@@ -582,7 +583,10 @@ export default function CommandPalette() {
       },
     ];
 
-    actions.filter((a) => matches(a.title, a.subtitle, a.keywords)).forEach((a) => list.push(a));
+    actions
+      .filter((a) => uiTheme !== 'iscreation' || a.id !== 'act-cycle-theme')
+      .filter((a) => matches(a.title, a.subtitle, a.keywords))
+      .forEach((a) => list.push(a));
 
     return list;
   }, [
@@ -598,6 +602,7 @@ export default function CommandPalette() {
     copySubscription,
     restartXray,
     cycleTheme,
+    uiTheme,
   ]);
 
   const clampedActiveIndex = Math.min(activeIndex, Math.max(0, items.length - 1));

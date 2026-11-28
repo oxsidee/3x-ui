@@ -8,6 +8,7 @@ import AppSidebar from '@/layouts/AppSidebar';
 import { useSponsorsQuery } from '@/api/queries/useSponsorsQuery';
 import SponsorCard from '@/components/sponsor/SponsorCard';
 import { sponsorsForSlot } from '@/lib/sponsors';
+import PageHeading from '@/themes/iscreation/PageHeading';
 import './SponsorsPage.css';
 
 function BecomeButton({ contact, block }: { contact?: string; block?: boolean }) {
@@ -60,6 +61,7 @@ export default function SponsorsPage() {
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content className="content-area">
+            <PageHeading />
             <div className="sponsors-inner">
               <div className="sponsors-header">
                 <div>

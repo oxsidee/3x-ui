@@ -1,0 +1,678 @@
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource-variable/jetbrains-mono';
+
+html[data-ui-theme='iscreation'] {
+  --brand-ink: #0a0a0a;
+  --brand-paper: #f4f4f2;
+  --brand-red: #ff3b3b;
+  --brand-graphite: #121212;
+  --brand-fog: #9c9c98;
+  --brand-line: rgba(244, 244, 242, 0.12);
+  --brand-fill: rgba(244, 244, 242, 0.06);
+  --brand-sans: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, sans-serif;
+  --brand-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --brand-ease: cubic-bezier(0.16, 0.84, 0.2, 1);
+  background: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] body,
+html[data-ui-theme='iscreation'] body button,
+html[data-ui-theme='iscreation'] body input,
+html[data-ui-theme='iscreation'] body textarea,
+html[data-ui-theme='iscreation'] body select {
+  font-family: var(--brand-sans);
+}
+
+html[data-ui-theme='iscreation'] body {
+  background: var(--brand-ink);
+  color: var(--brand-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-ui-theme='iscreation'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media print {
+  html[data-ui-theme='iscreation'] body::after {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  html[data-ui-theme='iscreation'],
+  html[data-ui-theme='iscreation'] body {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 2 21 10 13 13 10 21Z' fill='%23FF3B3B' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+        2 2,
+      auto;
+  }
+
+  html[data-ui-theme='iscreation']
+    :is(
+      a[href],
+      button:not(:disabled),
+      [role='button']:not([aria-disabled='true']),
+      [role='tab'],
+      [role='switch']:not(:disabled),
+      [role='menuitem']:not([aria-disabled='true']),
+      .ant-select-item-option,
+      .ant-segmented-item,
+      label.ant-checkbox-wrapper,
+      label.ant-radio-wrapper,
+      summary
+    ),
+  html[data-ui-theme='iscreation']
+    :is(a[href], button:not(:disabled), [role='tab'], [role='menuitem'], label)
+    * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 24 24'%3E%3Cg transform='rotate(-12 2 2)'%3E%3Cpath d='M2 2 21 10 13 13 10 21Z' fill='%23FFFFFF' stroke='%23FF3B3B' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E")
+        2 2,
+      pointer;
+  }
+}
+
+html[data-ui-theme='iscreation'] ::selection {
+  background: var(--brand-red);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] * {
+  scrollbar-color: rgba(244, 244, 242, 0.2) transparent;
+}
+
+html[data-ui-theme='iscreation'] body :focus-visible {
+  outline: 2px solid var(--brand-red) !important;
+  outline-offset: 2px;
+}
+
+html[data-ui-theme='iscreation'] body :is(input, textarea):focus-visible {
+  outline: none !important;
+}
+
+html[data-ui-theme='iscreation'] :is(code, pre, kbd, samp, .ant-typography code) {
+  font-family: var(--brand-mono);
+}
+
+html[data-ui-theme='iscreation']
+  :is(
+    .index-page,
+    .clients-page,
+    .inbounds-page,
+    .xray-page,
+    .settings-page,
+    .nodes-page,
+    .groups-page,
+    .hosts-page,
+    .api-docs-page,
+    .sponsors-page
+  ) {
+  --bg-page: var(--brand-ink);
+  --bg-card: var(--brand-graphite);
+}
+
+html[data-ui-theme='iscreation']
+  :is(
+    .index-page,
+    .clients-page,
+    .inbounds-page,
+    .xray-page,
+    .settings-page,
+    .nodes-page,
+    .groups-page,
+    .hosts-page,
+    .api-docs-page,
+    .sponsors-page
+  )
+  .ant-card {
+  border-radius: 24px;
+  border-color: var(--brand-line);
+  box-shadow: none;
+}
+
+html[data-ui-theme='iscreation']
+  :is(
+    .index-page,
+    .clients-page,
+    .inbounds-page,
+    .xray-page,
+    .settings-page,
+    .nodes-page,
+    .groups-page,
+    .hosts-page,
+    .api-docs-page,
+    .sponsors-page
+  )
+  .ant-card.ant-card-hoverable:hover {
+  box-shadow: none;
+  border-color: rgba(244, 244, 242, 0.28);
+}
+
+html[data-ui-theme='iscreation'] .brand-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 8px 0 24px;
+}
+
+html[data-ui-theme='iscreation'] .brand-heading-number {
+  font-family: var(--brand-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--brand-red);
+}
+
+html[data-ui-theme='iscreation'] .brand-heading h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  color: var(--brand-paper);
+  text-wrap: balance;
+}
+
+html[data-ui-theme='iscreation'] .brand-heading h1 em {
+  font-style: normal;
+  color: var(--brand-red);
+}
+
+@media (max-width: 768px) {
+  html[data-ui-theme='iscreation'] .brand-heading {
+    margin: 8px 8px 16px 48px;
+  }
+}
+
+html[data-ui-theme='iscreation']
+  :is(.ant-table-thead > tr > th, .ant-table-thead > tr > td, .ant-statistic-title) {
+  font-family: var(--brand-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-fog);
+}
+
+html[data-ui-theme='iscreation'] .ant-statistic-content {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme='iscreation'] .ant-table {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme='iscreation'] .ant-card-head-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-ui-theme='iscreation'] .ant-tag {
+  font-family: var(--brand-mono);
+  font-size: 12px;
+  border-radius: 999px;
+}
+
+html[data-ui-theme='iscreation'] .ant-tabs-tab {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-title,
+html[data-ui-theme='iscreation'] .ant-drawer-title,
+html[data-ui-theme='iscreation'] .ant-modal-confirm-title {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-container {
+  border: 1px solid var(--brand-line);
+}
+
+html[data-ui-theme='iscreation'] .ant-btn {
+  transition:
+    color 0.3s var(--brand-ease),
+    background-color 0.3s var(--brand-ease),
+    border-color 0.3s var(--brand-ease),
+    transform 0.2s var(--brand-ease);
+}
+
+html[data-ui-theme='iscreation'] .ant-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+html[data-ui-theme='iscreation']
+  .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):hover {
+  background: var(--brand-paper);
+  border-color: var(--brand-paper);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation']
+  .ant-btn.ant-btn-color-dangerous.ant-btn-variant-outlined:not(:disabled):not(
+    .ant-btn-disabled
+  ):hover {
+  background: var(--brand-red);
+  border-color: var(--brand-red);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation']
+  .ant-btn:is(.ant-btn-variant-link, .ant-btn-variant-text):not(:disabled):hover {
+  color: var(--brand-paper);
+  background: var(--brand-fill);
+}
+
+html[data-ui-theme='iscreation'] .ant-menu-item,
+html[data-ui-theme='iscreation'] .ant-menu-submenu-title {
+  font-weight: 500;
+}
+
+html[data-ui-theme='iscreation'] .ant-tooltip-container {
+  color: var(--brand-ink);
+  font-size: 13px;
+}
+
+html[data-ui-theme='iscreation'] .ant-tooltip-container :is(a, .ant-typography, .anticon) {
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] .ant-sidebar .sider-brand {
+  min-height: 72px;
+  gap: 8px;
+}
+
+html[data-ui-theme='iscreation'] .ant-sidebar .ant-layout-sider {
+  border-inline-end: 1px solid var(--brand-line);
+}
+
+html[data-ui-theme='iscreation'] .ant-layout-sider-collapsed .sider-brand {
+  justify-content: center;
+}
+
+html[data-ui-theme='iscreation'] .ant-sidebar .lock,
+html[data-ui-theme='iscreation'] .ant-sidebar .mk,
+html[data-ui-theme='iscreation'] .ant-drawer .lock {
+  font-size: 20px;
+}
+
+html[data-ui-theme='iscreation'] .login-app {
+  --bg-page: var(--brand-ink);
+  --bg-card-solid: var(--brand-graphite);
+  --color-text: var(--brand-paper);
+  background: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] .login-app::before,
+html[data-ui-theme='iscreation'] .login-app::after,
+html[data-ui-theme='iscreation'] .login-app .login-content::before,
+html[data-ui-theme='iscreation'] .login-app .login-content::after,
+html[data-ui-theme='iscreation'] .login-app .login-wrapper::after,
+html[data-ui-theme='iscreation'] .login-app .login-card::before {
+  display: none;
+}
+
+html[data-ui-theme='iscreation'] .login-app .login-wrapper {
+  isolation: isolate;
+}
+
+html[data-ui-theme='iscreation'] .login-app .login-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: min(720px, 100vw);
+  height: min(720px, 100vw);
+  max-width: none;
+  max-height: none;
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 59, 59, 0.36),
+    rgba(255, 59, 59, 0.14) 55%,
+    rgba(255, 59, 59, 0)
+  );
+  filter: blur(56px);
+  translate: -50% -50%;
+  animation: brand-glow 8s ease-in-out infinite;
+}
+
+@keyframes brand-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+html[data-ui-theme='iscreation'] .login-app .login-card {
+  background: var(--brand-graphite);
+  border: 1px solid var(--brand-line);
+  border-radius: 28px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-ui-theme='iscreation'] .login-app .brand {
+  align-items: flex-start;
+  margin-bottom: 32px;
+}
+
+html[data-ui-theme='iscreation'] .login-app .lock {
+  font-size: 26px;
+}
+
+html[data-ui-theme='iscreation'] .login-app .welcome {
+  min-height: 0;
+  margin: 0 0 24px;
+  text-align: start;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] .login-app .welcome em {
+  font-style: normal;
+  color: var(--brand-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-theme='iscreation'] .login-app .login-wrapper::before {
+    animation: none;
+  }
+
+  html[data-ui-theme='iscreation'] .ant-btn {
+    transition: none;
+  }
+}
+
+html[data-ui-theme='iscreation']
+  :is(.sider-nav, .sider-utility, .drawer-menu)
+  .ant-menu-item-selected,
+html[data-ui-theme='iscreation']
+  :is(.sider-nav, .sider-utility, .drawer-menu)
+  .ant-menu-item-selected:hover {
+  background-color: var(--brand-paper) !important;
+  color: var(--brand-ink) !important;
+}
+
+html[data-ui-theme='iscreation']
+  :is(.sider-nav, .sider-utility, .drawer-menu)
+  .ant-menu-item-selected
+  :is(.anticon, .ant-menu-title-content) {
+  color: var(--brand-ink) !important;
+}
+
+html[data-ui-theme='iscreation']
+  :is(.sider-nav, .sider-utility, .drawer-menu)
+  .ant-menu-item:not(.ant-menu-item-selected):not(.ant-menu-item-disabled):hover,
+html[data-ui-theme='iscreation']
+  :is(.sider-nav, .sider-utility, .drawer-menu)
+  .ant-menu-item-active:not(.ant-menu-item-selected) {
+  background-color: var(--brand-fill) !important;
+  color: var(--brand-paper) !important;
+}
+
+html[data-ui-theme='iscreation'] .ant-sidebar .ant-layout-sider,
+html[data-ui-theme='iscreation'] .ant-sidebar .ant-layout-sider-children,
+html[data-ui-theme='iscreation'] .ant-sidebar .ant-menu,
+html[data-ui-theme='iscreation'] .ant-drawer.dark .ant-drawer-body,
+html[data-ui-theme='iscreation'] .ant-drawer.dark .ant-menu {
+  background: var(--brand-ink) !important;
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page.is-dark {
+  --sw-bg: var(--brand-graphite);
+  --sw-bg-soft: #181818;
+  --sw-bg-input: var(--brand-ink);
+  --sw-bg-code: var(--brand-ink);
+  --sw-border: var(--brand-line);
+  --sw-border-strong: rgba(244, 244, 242, 0.24);
+  --sw-text: var(--brand-paper);
+  --sw-text-muted: var(--brand-fog);
+  --sw-text-dim: var(--brand-fog);
+  --sw-accent: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui,
+html[data-ui-theme='iscreation']
+  .api-docs-page
+  .swagger-ui
+  :is(h1, h2, h3, h4, h5, .opblock-tag, .info .title, .btn, select, label, p, td, th) {
+  font-family: var(--brand-sans);
+}
+
+html[data-ui-theme='iscreation']
+  .api-docs-page
+  .swagger-ui
+  :is(
+    .opblock-summary-path,
+    .opblock-summary-method,
+    .parameter__name,
+    .parameter__type,
+    code,
+    pre
+  ) {
+  font-family: var(--brand-mono);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .scheme-container,
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .info {
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-ui-theme='iscreation']
+  .api-docs-page
+  .swagger-ui
+  :is(.opblock-tag, .opblock-tag a, .info a, a.nostyle, .opblock-summary-path a) {
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .opblock {
+  border-radius: 14px;
+  border-color: var(--brand-line);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .opblock .opblock-summary {
+  border-color: var(--brand-line);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .opblock .opblock-summary-method {
+  border-radius: 999px;
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+  text-shadow: none;
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .opblock-get .opblock-summary-method {
+  background: transparent;
+  border: 1px solid rgba(244, 244, 242, 0.24);
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation']
+  .api-docs-page
+  .swagger-ui
+  .opblock-delete
+  .opblock-summary-method {
+  background: var(--brand-red);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .auth-wrapper .authorize,
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .btn {
+  border-radius: 999px;
+  border-color: rgba(244, 244, 242, 0.24);
+  color: var(--brand-paper);
+  box-shadow: none;
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .auth-wrapper .authorize svg {
+  fill: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] .api-docs-page .swagger-ui .btn.execute {
+  background: var(--brand-red);
+  border-color: var(--brand-red);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] .traffic-up,
+html[data-ui-theme='iscreation'] .traffic-down {
+  color: var(--brand-fog);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme='iscreation'] .pill-ok {
+  color: #3dd68c;
+  background: rgba(61, 214, 140, 0.12);
+}
+
+html[data-ui-theme='iscreation'] .pill-fail {
+  color: var(--brand-red);
+  background: rgba(255, 59, 59, 0.12);
+}
+
+html[data-ui-theme='iscreation'] .country-pill.warp-on {
+  border-color: rgba(244, 244, 242, 0.4);
+}
+
+html[data-ui-theme='iscreation'] .warp-cloud-icon {
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] .sidebar-donate:hover,
+html[data-ui-theme='iscreation'] .sidebar-donate:focus-visible {
+  background-color: var(--brand-fill);
+  color: var(--brand-red);
+}
+
+html[data-ui-theme='iscreation'] .jdp-dark input {
+  color: var(--brand-paper) !important;
+  background-color: var(--brand-ink) !important;
+}
+
+html[data-ui-theme='iscreation'] .sponsors-page .sponsors-title {
+  display: none;
+}
+
+html[data-ui-theme='iscreation'] .sponsors-page .sponsors-title-icon {
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal.dark {
+  background: var(--brand-graphite);
+  color: var(--brand-paper);
+  border: 1px solid var(--brand-line);
+  border-radius: 28px;
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal :is(.command-palette-search-icon) {
+  color: var(--brand-fog);
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal .command-palette-input:focus-visible {
+  outline: none !important;
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal .command-palette-group-title {
+  font-family: var(--brand-mono);
+  letter-spacing: 0.08em;
+  color: var(--brand-fog);
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal .command-palette-item {
+  border-radius: 999px;
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal.dark .command-palette-item.active {
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation']
+  body
+  .command-palette-modal
+  .command-palette-item.active
+  :is(.command-palette-item-subtitle, .command-palette-action-btn, .anticon) {
+  color: var(--brand-ink) !important;
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal .command-palette-footer {
+  border-top-color: var(--brand-line);
+  background: transparent;
+  font-family: var(--brand-mono);
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal .command-palette-header {
+  border-bottom-color: var(--brand-line);
+}
+
+html[data-ui-theme='iscreation'] body .command-palette-modal kbd {
+  background: var(--brand-fill);
+  border-color: var(--brand-line);
+  color: var(--brand-paper);
+}
+
+html[data-ui-theme='iscreation'] body .log-container {
+  --log-stamp: var(--brand-fog);
+  --log-debug: var(--brand-fog);
+  --log-info: var(--brand-paper);
+  --log-notice: #3dd68c;
+  --log-warning: #f2b44b;
+  --log-error: var(--brand-red);
+  --log-unknown: var(--brand-fog);
+  --log-blocked: var(--brand-red);
+  --log-proxy: var(--brand-paper);
+  --log-divider: var(--brand-line);
+}
+
+html[data-ui-theme='iscreation'] body .log-container {
+  font-family: var(--brand-mono);
+}
+
+html[data-ui-theme='iscreation'] .drawer-menu .ant-menu-item,
+html[data-ui-theme='iscreation'] .drawer-menu .ant-menu-submenu-title {
+  border-radius: 999px;
+  margin-inline: 8px;
+  width: calc(100% - 16px);
+}
+
+@media (max-width: 768px) {
+  html[data-ui-theme='iscreation'] .index-page .brand-heading {
+    margin-left: 0;
+  }
+}
+
+html[data-ui-theme='iscreation']
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation']
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled)
+  :is(.ant-select-item-option-state, .anticon) {
+  color: var(--brand-ink);
+}

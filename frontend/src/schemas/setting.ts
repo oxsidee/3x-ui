@@ -34,6 +34,7 @@ export const AllSettingSchema = z
     subExpiredTemplate: z.string().optional(),
     subTrafficDepletedTemplate: z.string().optional(),
     datepicker: z.enum(['gregorian', 'jalalian']).optional(),
+    panelTheme: z.enum(['default', 'iscreation', '']).optional(),
     tgBotEnable: z.boolean().optional(),
     tgBotToken: z.string().optional(),
     tgBotProxy: z.string().optional(),

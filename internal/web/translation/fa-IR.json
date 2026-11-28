@@ -1235,6 +1235,8 @@
       "warnDefaultSubPath": "مسیر ساب پیش‌فرض «/sub/» شناخته‌شده است — تغییرش دهید.",
       "warnDefaultJsonPath": "مسیر JSON ساب پیش‌فرض «/json/» شناخته‌شده است — تغییرش دهید.",
       "TGBotSettings": "ربات تلگرام",
+      "panelTheme": "پوسته پنل",
+      "panelThemeDefault": "استاندارد",
       "panelListeningIP": "آدرس آی‌پی",
       "panelListeningIPDesc": "آدرس آی‌پی برای وب پنل. برای گوش‌دادن به‌تمام آی‌پی‌ها خالی‌بگذارید",
       "panelListeningDomain": "نام دامنه",

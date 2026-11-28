@@ -1235,6 +1235,8 @@
       "warnDefaultSubPath": "Путь подписки по умолчанию \"/sub/\" широко известен — измените его.",
       "warnDefaultJsonPath": "JSON-путь подписки по умолчанию \"/json/\" широко известен — измените его.",
       "TGBotSettings": "Telegram-бот",
+      "panelTheme": "Тема панели",
+      "panelThemeDefault": "Стандартная",
       "panelListeningIP": "IP-адрес для управления панелью",
       "panelListeningIPDesc": "Оставьте пустым для подключения с любого IP",
       "panelListeningDomain": "Домен панели",

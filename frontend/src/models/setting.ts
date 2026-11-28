@@ -26,6 +26,7 @@ export class AllSetting {
   subTrafficDepletedTemplate =
     '🚫 {{EMAIL}} | Traffic Depleted | {{TRAFFIC_USED}}/{{TRAFFIC_TOTAL}}';
   datepicker: 'gregorian' | 'jalalian' = 'gregorian';
+  panelTheme: 'default' | 'iscreation' = 'default';
   tgBotEnable = false;
   tgBotToken = '';
   tgBotAPIServer = '';

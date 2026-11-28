@@ -1,5 +1,6 @@
 import { NumberFormatter } from '@/utils';
 import type { StatusInput as ParsedStatusInput } from '@/schemas/status';
+import { themedColor } from '@/themes/colors';
 
 export const USAGE_WARN_PERCENT = 80;
 export const USAGE_CRIT_PERCENT = 90;
@@ -22,9 +23,9 @@ export class CurTotal {
 
   get color(): string {
     const p = this.percent;
-    if (p < USAGE_WARN_PERCENT) return '#1677ff';
-    if (p < USAGE_CRIT_PERCENT) return USAGE_WARN_COLOR;
-    return USAGE_CRIT_COLOR;
+    if (p < USAGE_WARN_PERCENT) return themedColor('#1677ff');
+    if (p < USAGE_CRIT_PERCENT) return themedColor(USAGE_WARN_COLOR);
+    return themedColor(USAGE_CRIT_COLOR);
   }
 }
 

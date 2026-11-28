@@ -15,6 +15,7 @@ import { HttpUtil, LanguageManager } from '@/utils';
 import { onNumber } from '@/utils/onNumber';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { normalizeUiTheme, UI_THEMES } from '@/themes';
 import { catTabLabel } from './catTabLabel';
 import { sanitizePath } from './uriPath';
 import SecretInput from './SecretInput';
@@ -337,6 +338,20 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
                 <Switch
                   checked={allSetting.restartXrayOnClientDisable}
                   onChange={(v) => updateSetting({ restartXrayOnClientDisable: v })}
+                />
+              </SettingListItem>
+
+              <SettingListItem paddings="small" title={t('pages.settings.panelTheme')}>
+                <Select
+                  value={normalizeUiTheme(allSetting.panelTheme)}
+                  onChange={(v) => updateSetting({ panelTheme: v })}
+                  style={{ width: '100%' }}
+                  aria-label={t('pages.settings.panelTheme')}
+                  options={UI_THEMES.map((theme) => ({
+                    value: theme,
+                    label:
+                      theme === 'iscreation' ? 'IScreation' : t('pages.settings.panelThemeDefault'),
+                  }))}
                 />
               </SettingListItem>
 

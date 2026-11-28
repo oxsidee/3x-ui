@@ -4,6 +4,7 @@ import { Card, theme } from 'antd';
 
 import { Sparkline } from '@/components/viz';
 import type { Status } from '@/models/status';
+import { isBrandedDocument } from '@/themes/colors';
 
 interface ConnectionsCardProps {
   status: Status;
@@ -22,7 +23,7 @@ export default function ConnectionsCard({
 }: ConnectionsCardProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
-  const accent = token.colorPrimary;
+  const accent = isBrandedDocument() ? token.colorText : token.colorPrimary;
   const udpColor = token.colorTextTertiary;
 
   const referenceLines = useMemo(

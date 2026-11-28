@@ -29,6 +29,7 @@ import { setMessageInstance } from '@/utils/messageBus';
 import SponsorSlot from '@/components/sponsor/SponsorSlot';
 import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/schemas/login';
+import { BrandLockup } from '@/themes/iscreation/BrandLogo';
 import './LoginPage.css';
 
 const HEADLINE_INTERVAL_MS = 2000;
@@ -39,7 +40,8 @@ const basePath = window.X_UI_BASE_PATH || '';
 
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig } = useTheme();
+  const { isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig, uiTheme } = useTheme();
+  const branded = uiTheme === 'iscreation';
   const [messageApi, messageContextHolder] = message.useMessage();
 
   useEffect(() => {
@@ -142,16 +144,18 @@ export default function LoginPage() {
       <Layout className={pageClass}>
         <Layout.Content className="login-content">
           <div className="login-toolbar">
-            <Button
-              id="login-theme-cycle"
-              shape="circle"
-              size="large"
-              className="toolbar-btn"
-              aria-label={t('menu.theme')}
-              title={t('menu.theme')}
-              icon={themeIcon}
-              onClick={cycleTheme}
-            />
+            {!branded && (
+              <Button
+                id="login-theme-cycle"
+                shape="circle"
+                size="large"
+                className="toolbar-btn"
+                aria-label={t('menu.theme')}
+                title={t('menu.theme')}
+                icon={themeIcon}
+                onClick={cycleTheme}
+              />
+            )}
             <Popover
               rootClassName={isDark ? 'dark' : 'light'}
               placement="bottomRight"
@@ -185,13 +189,27 @@ export default function LoginPage() {
               </div>
             ) : (
               <div className="login-card">
-                <div className="brand">
-                  <span className="brand-name">3X-UI</span>
-                  <span className="brand-accent" aria-hidden="true" />
-                </div>
-                <h2 className="welcome">
-                  <b key={headlineIndex}>{headlineWords[headlineIndex]}</b>
-                </h2>
+                {branded ? (
+                  <>
+                    <div className="brand">
+                      <BrandLockup />
+                    </div>
+                    <h1 className="welcome">
+                      {t('login')}
+                      <em aria-hidden="true">.</em>
+                    </h1>
+                  </>
+                ) : (
+                  <>
+                    <div className="brand">
+                      <span className="brand-name">3X-UI</span>
+                      <span className="brand-accent" aria-hidden="true" />
+                    </div>
+                    <h2 className="welcome">
+                      <b key={headlineIndex}>{headlineWords[headlineIndex]}</b>
+                    </h2>
+                  </>
+                )}
 
                 <FormProvider {...methods}>
                   <Form

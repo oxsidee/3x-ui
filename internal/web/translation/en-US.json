@@ -1356,6 +1356,8 @@
       "warnDefaultSubPath": "Default subscription path \"/sub/\" is well-known — change it.",
       "warnDefaultJsonPath": "Default JSON subscription path \"/json/\" is well-known — change it.",
       "TGBotSettings": "Telegram Bot",
+      "panelTheme": "Panel theme",
+      "panelThemeDefault": "Standard",
       "panelListeningIP": "Listen IP",
       "panelListeningIPDesc": "The IP address for the web panel. (leave blank to listen on all IPs)",
       "panelListeningDomain": "Listen Domain",

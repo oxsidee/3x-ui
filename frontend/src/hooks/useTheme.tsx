@@ -3,6 +3,12 @@ import type { ReactNode } from 'react';
 import { theme as antdTheme } from 'antd';
 import type { ThemeConfig } from 'antd';
 
+import { normalizeUiTheme } from '@/themes';
+import type { UiTheme } from '@/themes';
+import { buildIScreationTheme } from '@/themes/iscreation/antd';
+import { applyIScreationHead, removeIScreationHead } from '@/themes/iscreation/head';
+import '@/themes/iscreation/theme.css';
+
 const STORAGE_DARK = 'dark-mode';
 const STORAGE_ULTRA = 'isUltraDarkThemeEnabled';
 
@@ -12,7 +18,17 @@ function readBool(key: string, fallback: boolean): boolean {
   return raw === 'true';
 }
 
-function applyDom(isDark: boolean, isUltra: boolean) {
+function applyDom(storedDark: boolean, storedUltra: boolean, uiTheme: UiTheme) {
+  const branded = uiTheme === 'iscreation';
+  const isDark = branded || storedDark;
+  const isUltra = !branded && storedUltra;
+  if (branded) {
+    document.documentElement.setAttribute('data-ui-theme', uiTheme);
+    applyIScreationHead();
+  } else {
+    document.documentElement.removeAttribute('data-ui-theme');
+    removeIScreationHead();
+  }
   document.body.classList.remove('dark', 'light');
   document.body.classList.add(isDark ? 'dark' : 'light');
   // Native scrollbars read color-scheme, not the body class.
@@ -32,7 +48,7 @@ function applyDom(isDark: boolean, isUltra: boolean) {
 // module load so the document is in the right theme before React mounts.
 const initialDark = readBool(STORAGE_DARK, true);
 const initialUltra = readBool(STORAGE_ULTRA, false);
-applyDom(initialDark, initialUltra);
+applyDom(initialDark, initialUltra, normalizeUiTheme(window.X_UI_THEME));
 
 const DARK_TOKENS = {
   colorBgBase: '#1a1b1f',
@@ -112,7 +128,12 @@ const SHARED_STYLE_CONFIG = {
   cssVar: { key: 'xui' },
 } as const;
 
-export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean): ThemeConfig {
+export function buildAntdThemeConfig(
+  isDark: boolean,
+  isUltra: boolean,
+  uiTheme: UiTheme = 'default',
+): ThemeConfig {
+  if (uiTheme === 'iscreation') return buildIScreationTheme();
   if (!isDark) {
     return {
       ...SHARED_STYLE_CONFIG,
@@ -156,28 +177,41 @@ interface ThemeContextValue {
   toggleTheme: () => void;
   toggleUltra: () => void;
   antdThemeConfig: ThemeConfig;
+  uiTheme: UiTheme;
+  setUiTheme: (theme: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [isDark, setIsDark] = useState<boolean>(initialDark);
-  const [isUltra, setIsUltra] = useState<boolean>(initialUltra);
+  const [storedDark, setIsDark] = useState<boolean>(initialDark);
+  const [storedUltra, setIsUltra] = useState<boolean>(initialUltra);
+  const [uiTheme, setUiThemeState] = useState<UiTheme>(() => normalizeUiTheme(window.X_UI_THEME));
 
   useLayoutEffect(() => {
-    applyDom(isDark, isUltra);
-    localStorage.setItem(STORAGE_DARK, String(isDark));
-    localStorage.setItem(STORAGE_ULTRA, String(isUltra));
-  }, [isDark, isUltra]);
+    applyDom(storedDark, storedUltra, uiTheme);
+    localStorage.setItem(STORAGE_DARK, String(storedDark));
+    localStorage.setItem(STORAGE_ULTRA, String(storedUltra));
+  }, [storedDark, storedUltra, uiTheme]);
 
   const toggleTheme = useCallback(() => setIsDark((v) => !v), []);
   const toggleUltra = useCallback(() => setIsUltra((v) => !v), []);
+  const setUiTheme = useCallback((theme: string) => {
+    window.X_UI_THEME = theme;
+    setUiThemeState(normalizeUiTheme(theme));
+  }, []);
 
-  const antdThemeConfig = useMemo(() => buildAntdThemeConfig(isDark, isUltra), [isDark, isUltra]);
+  const isDark = uiTheme === 'iscreation' || storedDark;
+  const isUltra = uiTheme !== 'iscreation' && storedUltra;
+
+  const antdThemeConfig = useMemo(
+    () => buildAntdThemeConfig(isDark, isUltra, uiTheme),
+    [isDark, isUltra, uiTheme],
+  );
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig }),
-    [isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig],
+    () => ({ isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig, uiTheme, setUiTheme }),
+    [isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig, uiTheme, setUiTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

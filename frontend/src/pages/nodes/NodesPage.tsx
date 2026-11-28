@@ -35,6 +35,7 @@ import NodeList from './NodeList';
 import NodeFormModal from './NodeFormModal';
 import { setMessageInstance } from '@/utils/messageBus';
 import { HttpUtil } from '@/utils';
+import PageHeading from '@/themes/iscreation/PageHeading';
 import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 
 // Confirm-dialog body that lets the operator pick the stable or dev channel for
@@ -290,6 +291,7 @@ export default function NodesPage() {
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <PageHeading />
             <Spin spinning={!fetched} delay={200} description={t('loading')} size="large">
               {!fetched ? (
                 <div className="loading-spacer" />

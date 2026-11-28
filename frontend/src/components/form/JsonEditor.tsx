@@ -10,6 +10,8 @@ import { keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 
 import { useTheme } from '@/hooks/useTheme';
+import { isBrandedDocument } from '@/themes/colors';
+import { FONT_MONO, PALETTE } from '@/themes/iscreation/palette';
 import './JsonEditor.css';
 
 export interface JsonEditorProps {
@@ -77,7 +79,16 @@ const ultraDarkTheme = buildDarkTheme({
   selection: '#2a2a2a',
 });
 
+const brandTheme = buildDarkTheme({
+  bg: PALETTE.ink,
+  panelBg: PALETTE.graphite,
+  activeBg: PALETTE.graphite,
+  border: '#242424',
+  selection: '#333333',
+});
+
 function themeExtension(isDark: boolean, isUltra: boolean) {
+  if (isBrandedDocument()) return [brandTheme, syntaxHighlighting(oneDarkHighlightStyle)];
   if (!isDark) return [];
   const chrome = isUltra ? ultraDarkTheme : darkTheme;
   return [chrome, syntaxHighlighting(oneDarkHighlightStyle)];
@@ -133,7 +144,9 @@ const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function JsonEd
           EditorView.theme({
             '&': { height: '100%' },
             '.cm-scroller': {
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              fontFamily: isBrandedDocument()
+                ? FONT_MONO
+                : 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
               fontSize: '12px',
               minHeight,
               maxHeight,

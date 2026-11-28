@@ -7,6 +7,7 @@ import { SizeFormatter } from '@/utils';
 import { Sparkline } from '@/components/viz';
 import type { Status } from '@/models/status';
 import { mean, peak } from './useOverviewHistory';
+import { isBrandedDocument } from '@/themes/colors';
 
 interface ThroughputCardProps {
   status: Status;
@@ -25,7 +26,7 @@ export default function ThroughputCard({
 }: ThroughputCardProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
-  const accent = token.colorPrimary;
+  const accent = isBrandedDocument() ? token.colorText : token.colorPrimary;
   const downColor = token.colorTextTertiary;
 
   const referenceLines = useMemo(

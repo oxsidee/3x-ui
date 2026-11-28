@@ -1235,6 +1235,8 @@
       "warnDefaultSubPath": "مسار الاشتراك الافتراضي \"/sub/\" معروف — قم بتغييره.",
       "warnDefaultJsonPath": "مسار اشتراك JSON الافتراضي \"/json/\" معروف — قم بتغييره.",
       "TGBotSettings": "بوت تيليجرام",
+      "panelTheme": "مظهر اللوحة",
+      "panelThemeDefault": "الافتراضي",
       "panelListeningIP": "IP الاستماع",
       "panelListeningIPDesc": "عنوان IP للبانل. (سيبه فاضي عشان يستمع على كل الـ IPs)",
       "panelListeningDomain": "دومين الاستماع",

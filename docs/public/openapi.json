@@ -170,6 +170,9 @@
           "panelOutbound": {
             "type": "string"
           },
+          "panelTheme": {
+            "type": "string"
+          },
           "realityScanCandidates": {
             "type": "string"
           },
@@ -652,6 +655,7 @@
           "outboundDownThreshold",
           "pageSize",
           "panelOutbound",
+          "panelTheme",
           "realityScanCandidates",
           "remarkTemplate",
           "restartXrayOnClientDisable",
@@ -959,6 +963,9 @@
             "type": "integer"
           },
           "panelOutbound": {
+            "type": "string"
+          },
+          "panelTheme": {
             "type": "string"
           },
           "realityScanCandidates": {
@@ -1451,6 +1458,7 @@
           "outboundDownThreshold",
           "pageSize",
           "panelOutbound",
+          "panelTheme",
           "realityScanCandidates",
           "remarkTemplate",
           "restartXrayOnClientDisable",

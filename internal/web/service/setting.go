@@ -196,6 +196,7 @@ var defaultValueMap = map[string]string{
 	"subJsonObservatory":          "",
 	"subThemeDir":                 "",
 	"datepicker":                  "gregorian",
+	"panelTheme":                  "default",
 	"warp":                        "",
 	"warpUpdateInterval":          "0",
 	"nord":                        "",
@@ -1281,6 +1282,10 @@ func (s *SettingService) GetSubJsonObservatory() (string, error) {
 
 func (s *SettingService) GetSubThemeDir() (string, error) {
 	return s.getString("subThemeDir")
+}
+
+func (s *SettingService) GetPanelTheme() (string, error) {
+	return s.getString("panelTheme")
 }
 
 func (s *SettingService) GetDatepicker() (string, error) {

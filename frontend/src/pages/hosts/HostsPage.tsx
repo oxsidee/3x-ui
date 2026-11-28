@@ -23,6 +23,7 @@ import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import AppSidebar from '@/layouts/AppSidebar';
 import { setMessageInstance } from '@/utils/messageBus';
 import type { BulkAddHostValues } from '@/schemas/api/host';
+import PageHeading from '@/themes/iscreation/PageHeading';
 import HostList, { sortHosts } from './HostList';
 import HostFormModal from './HostFormModal';
 
@@ -180,6 +181,7 @@ export default function HostsPage() {
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <PageHeading />
             <Spin spinning={!fetched} delay={200} size="large">
               {!fetched ? (
                 <div className="loading-spacer" />

@@ -1235,6 +1235,8 @@
       "warnDefaultSubPath": "デフォルトのサブスクリプションパス \"/sub/\" はよく知られています — 変更してください。",
       "warnDefaultJsonPath": "デフォルトの JSON サブスクリプションパス \"/json/\" はよく知られています — 変更してください。",
       "TGBotSettings": "Telegram Bot",
+      "panelTheme": "パネルのテーマ",
+      "panelThemeDefault": "標準",
       "panelListeningIP": "パネル監視IP",
       "panelListeningIPDesc": "デフォルトではすべてのIPを監視する",
       "panelListeningDomain": "パネル監視ドメイン",

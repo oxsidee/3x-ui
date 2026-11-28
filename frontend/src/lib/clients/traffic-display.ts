@@ -1,4 +1,5 @@
 import { ColorUtils } from '@/utils';
+import { themedColor } from '@/themes/colors';
 
 export interface TrafficDisplayInput {
   up: number;
@@ -42,9 +43,9 @@ export function computeTrafficDisplay(input: TrafficDisplayInput, isDark: boolea
 
   let strokeColor: string;
   if (!input.enabled) {
-    strokeColor = isDark ? DISABLED_STROKE.dark : DISABLED_STROKE.light;
+    strokeColor = themedColor(isDark ? DISABLED_STROKE.dark : DISABLED_STROKE.light);
   } else if (isUnlimited) {
-    strokeColor = UNLIMITED_STROKE;
+    strokeColor = themedColor(UNLIMITED_STROKE);
   } else {
     strokeColor = ColorUtils.clientUsageColor({ up, down, total }, input.trafficDiff);
   }

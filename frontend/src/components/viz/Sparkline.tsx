@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import './Sparkline.css';
+import { themedColor } from '@/themes/colors';
 
 export interface SparklineReferenceLine {
   y: number;
@@ -132,9 +133,9 @@ export default function Sparkline(props: SparklineProps) {
     data,
     data2 = [],
     data3 = [],
-    stroke = DEFAULT_STROKE,
-    stroke2 = DEFAULT_STROKE2,
-    stroke3 = DEFAULT_STROKE3,
+    stroke: strokeProp = DEFAULT_STROKE,
+    stroke2: stroke2Prop = DEFAULT_STROKE2,
+    stroke3: stroke3Prop = DEFAULT_STROKE3,
     name1,
     name2,
     name3,
@@ -159,6 +160,9 @@ export default function Sparkline(props: SparklineProps) {
     referenceLines,
     extrema,
   } = props;
+  const stroke = themedColor(strokeProp);
+  const stroke2 = themedColor(stroke2Prop);
+  const stroke3 = themedColor(stroke3Prop);
 
   const hasSeries2 = data2.length > 0;
   const hasSeries3 = data3.length > 0;
@@ -233,8 +237,8 @@ export default function Sparkline(props: SparklineProps) {
   );
 
   const fmtExtrema = extrema?.formatter ?? yFormatter;
-  const minColor = extrema?.minColor ?? DEFAULT_MIN_COLOR;
-  const maxColor = extrema?.maxColor ?? DEFAULT_MAX_COLOR;
+  const minColor = themedColor(extrema?.minColor ?? DEFAULT_MIN_COLOR);
+  const maxColor = themedColor(extrema?.maxColor ?? DEFAULT_MAX_COLOR);
 
   const ariaSummary = useMemo(() => {
     if (points.length === 0) return name1 ?? '';
@@ -384,7 +388,7 @@ export default function Sparkline(props: SparklineProps) {
 
       if (p.referenceLines?.length) {
         for (const rl of p.referenceLines) {
-          const color = rl.color || p.stroke || DEFAULT_STROKE;
+          const color = themedColor(rl.color || p.stroke || DEFAULT_STROKE);
           const py = Math.round(u.valToPos(rl.y, 'y', true)) + 0.5;
           ctx.save();
           ctx.strokeStyle = color;
@@ -423,8 +427,8 @@ export default function Sparkline(props: SparklineProps) {
           ctx.stroke();
           ctx.restore();
         };
-        dot(ex.max.value, ex.maxIdx, p.extrema.maxColor ?? DEFAULT_MAX_COLOR);
-        dot(ex.min.value, ex.minIdx, p.extrema.minColor ?? DEFAULT_MIN_COLOR);
+        dot(ex.max.value, ex.maxIdx, themedColor(p.extrema.maxColor ?? DEFAULT_MAX_COLOR));
+        dot(ex.min.value, ex.minIdx, themedColor(p.extrema.minColor ?? DEFAULT_MIN_COLOR));
       }
     };
 

@@ -116,6 +116,24 @@
    - Главная в Docker сама себя не обновляет: образ из ghcr и таймер из
      `deploy/master/`.
 
+6. **Темы панели** (`feat/panel-theme`).
+   - Настройка `panelTheme` (`default` | `iscreation`), выбор в Settings →
+     Панель, общая для всех пользователей. Сервер передаёт её как
+     `window.X_UI_THEME` в `index.html` и `login.html`; применяется без
+     перезапуска. Страница подписки её не получает (у неё своя тема
+     `subThemeDir`).
+   - Дизайн-система в `frontend/src/themes/`: `iscreation/antd.ts` (токены Ant
+     Design, включая пресетные цвета меток), `iscreation/theme.css` (всё под
+     `html[data-ui-theme='iscreation']`), `BrandLogo`, `PageHeading`,
+     `colors.ts` (`themedColor` для цветов, заданных в коде и на canvas).
+   - Тема только тёмная: переключатель светлая/тёмная скрыт, сохранённый выбор
+     не теряется.
+   - Новый экран: `<PageHeading />` первым в `content-area`; цвета — через
+     токены Ant Design или `themedColor`, иначе они не перекрасятся.
+   - Шрифты Inter Tight и JetBrains Mono из `@fontsource-variable/*` (CSP
+     запрещает Google Fonts).
+   - Брендбук — источник правил; эталонная разметка знака — `.mk` и `.lock`.
+
 ### Правила владельца (перекрывают upstream)
 - Никаких комментариев в коде, скриптах и SQL. Upstream-правило «до 2 строк»
   для форка не действует: новый код пишем без комментариев.

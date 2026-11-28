@@ -43,6 +43,7 @@ type AllSetting struct {
 	SubExpiredTemplate         string `json:"subExpiredTemplate" form:"subExpiredTemplate"`
 	SubTrafficDepletedTemplate string `json:"subTrafficDepletedTemplate" form:"subTrafficDepletedTemplate"`
 	Datepicker                 string `json:"datepicker" form:"datepicker"`
+	PanelTheme                 string `json:"panelTheme" form:"panelTheme"`
 
 	TgBotEnable     bool   `json:"tgBotEnable" form:"tgBotEnable"`
 	TgBotToken      string `json:"tgBotToken" form:"tgBotToken"`
@@ -274,7 +275,19 @@ func checkIPOrCIDRList(list, message string) error {
 	return nil
 }
 
+const (
+	PanelThemeDefault    = "default"
+	PanelThemeIScreation = "iscreation"
+)
+
 func (s *AllSetting) CheckValid() error {
+	if s.PanelTheme == "" {
+		s.PanelTheme = PanelThemeDefault
+	}
+	if s.PanelTheme != PanelThemeDefault && s.PanelTheme != PanelThemeIScreation {
+		return common.NewError("panel theme is not supported:", s.PanelTheme)
+	}
+
 	if s.WebListen != "" {
 		ip := net.ParseIP(s.WebListen)
 		if ip == nil {

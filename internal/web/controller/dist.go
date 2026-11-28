@@ -24,6 +24,12 @@ func SetDistFS(fsys fs.FS) {
 
 var distPageBuildTime = time.Now()
 
+var panelThemeProvider func() string
+
+func SetPanelThemeProvider(provider func() string) {
+	panelThemeProvider = provider
+}
+
 // ServeOpenAPISpec returns the generated OpenAPI 3.0 description of the
 // panel API. Postman / Insomnia / openapi-generator consume this URL
 // directly; the in-panel Swagger UI page also fetches it. The spec is
@@ -137,6 +143,9 @@ func serveDistPage(c *gin.Context, name string) {
 		escapedVer := jsEscape.Replace(config.GetPanelVersion())
 		script += `;window.X_UI_CUR_VER="` + escapedVer + `"`
 		script += `;window.X_UI_DB_TYPE="` + config.GetDBKind() + `"`
+	}
+	if panelThemeProvider != nil && (name == "index.html" || name == "login.html") {
+		script += `;window.X_UI_THEME="` + jsEscape.Replace(panelThemeProvider()) + `"`
 	}
 	script += `;</script>`
 	inject := []byte(script)

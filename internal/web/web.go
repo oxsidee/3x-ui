@@ -568,6 +568,13 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 	})
 	runtime.SetManager(mgr)
 	runtime.SetConnectionLimitResolver(service.ConnectionLimitResolver{})
+	controller.SetPanelThemeProvider(func() string {
+		theme, err := (&service.SettingService{}).GetPanelTheme()
+		if err != nil {
+			logger.Warning("panel theme: read setting:", err)
+		}
+		return theme
+	})
 	mgr.SetNodeEgressResolver(&s.settingService)
 	// Supply the master client certificate for nodes in mtls mode. Issued lazily
 	// from the node CA on first use; runtime stays free of a service import.

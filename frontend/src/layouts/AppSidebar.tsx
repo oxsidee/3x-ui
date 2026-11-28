@@ -35,6 +35,7 @@ import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
 import { PANEL_ROUTES } from '@/routes/panelRoutes';
+import { BrandLockup, BrandMark } from '@/themes/iscreation/BrandLogo';
 import './AppSidebar.css';
 
 const DONATE_URL = 'https://donate.sanaei.dev/';
@@ -148,7 +149,8 @@ function saveSidebarPinned(pinned: boolean) {
 
 export default function AppSidebar() {
   const { t } = useTranslation();
-  const { isDark, isUltra, toggleTheme, toggleUltra } = useTheme();
+  const { isDark, isUltra, toggleTheme, toggleUltra, uiTheme } = useTheme();
+  const branded = uiTheme === 'iscreation';
   const { open: openCommandPalette } = useCommandPalette();
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
@@ -367,7 +369,15 @@ export default function AppSidebar() {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? '3X' : '3X-UI'}</span>
+            {branded ? (
+              railCollapsed ? (
+                <BrandMark />
+              ) : (
+                <BrandLockup />
+              )
+            ) : (
+              <span className="brand-text">{railCollapsed ? '3X' : '3X-UI'}</span>
+            )}
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
@@ -383,13 +393,15 @@ export default function AppSidebar() {
               </button>
               <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
               <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
-              <ThemeCycleButton
-                id="theme-cycle"
-                isDark={isDark}
-                isUltra={isUltra}
-                onCycle={() => cycleTheme('theme-cycle')}
-                ariaLabel={t('menu.theme')}
-              />
+              {!branded && (
+                <ThemeCycleButton
+                  id="theme-cycle"
+                  isDark={isDark}
+                  isUltra={isUltra}
+                  onCycle={() => cycleTheme('theme-cycle')}
+                  ariaLabel={t('menu.theme')}
+                />
+              )}
             </div>
           )}
         </div>
@@ -455,18 +467,20 @@ export default function AppSidebar() {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">3X-UI</span>
+            {branded ? <BrandLockup /> : <span className="drawer-brand">3X-UI</span>}
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
             <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
-            <ThemeCycleButton
-              id="theme-cycle-drawer"
-              isDark={isDark}
-              isUltra={isUltra}
-              onCycle={() => cycleTheme('theme-cycle-drawer')}
-              ariaLabel={t('menu.theme')}
-            />
+            {!branded && (
+              <ThemeCycleButton
+                id="theme-cycle-drawer"
+                isDark={isDark}
+                isUltra={isUltra}
+                onCycle={() => cycleTheme('theme-cycle-drawer')}
+                ariaLabel={t('menu.theme')}
+              />
+            )}
             <button
               className="drawer-close"
               type="button"

@@ -62,6 +62,7 @@ import { originalOutboundIndex } from './outbounds-tab-helpers';
 import { useOutboundColumns } from './useOutboundColumns';
 import OutboundCardList from './OutboundCardList';
 import SubscriptionOutbounds from './SubscriptionOutbounds';
+import { themedColor } from '@/themes/colors';
 
 const defaultOutboundSubscriptionUserAgent = '3x-ui-outbound-sub/1.0';
 
@@ -908,7 +909,7 @@ export default function OutboundsTab({
               )}
             </div>
             {subs.length === 0 ? (
-              <div style={{ color: '#888' }}>{t('pages.xray.outboundSub.empty')}</div>
+              <div style={{ color: themedColor('#888') }}>{t('pages.xray.outboundSub.empty')}</div>
             ) : (
               <Table
                 size="small"
@@ -949,7 +950,9 @@ export default function OutboundsTab({
                       <div>
                         <div>{r.remark || <em>{t('pages.xray.outboundSub.auto')}</em>}</div>
                         {r.tagPrefix && (
-                          <div style={{ fontSize: 11, color: '#888' }}>{r.tagPrefix}</div>
+                          <div style={{ fontSize: 11, color: themedColor('#888') }}>
+                            {r.tagPrefix}
+                          </div>
                         )}
                       </div>
                     ),
@@ -968,12 +971,15 @@ export default function OutboundsTab({
                     render: (_: unknown, r: OutboundSub) =>
                       r.lastError ? (
                         <Tooltip title={r.lastError}>
-                          <WarningOutlined style={{ color: '#e04141' }} aria-label={r.lastError} />
+                          <WarningOutlined
+                            style={{ color: themedColor('#e04141') }}
+                            aria-label={r.lastError}
+                          />
                         </Tooltip>
                       ) : (
                         <Tooltip title={t('pages.xray.outboundSub.statusOk')}>
                           <CheckCircleOutlined
-                            style={{ color: '#008771' }}
+                            style={{ color: themedColor('#008771') }}
                             aria-label={t('pages.xray.outboundSub.statusOk')}
                           />
                         </Tooltip>
@@ -1039,7 +1045,7 @@ export default function OutboundsTab({
                 ]}
               />
             )}
-            <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: themedColor('#666') }}>
               {t('pages.xray.outboundSub.restartHint')}
             </div>
           </div>

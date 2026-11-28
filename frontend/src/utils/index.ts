@@ -2,6 +2,7 @@ import i18next from 'i18next';
 import { httpRequest } from '@/api/http-init';
 import type { HttpResponse } from '@/api/http-init';
 import { getMessage } from './messageBus';
+import { themedColor } from '@/themes/colors';
 
 type RespEnvelope = { success?: unknown; msg?: unknown; obj?: unknown };
 
@@ -842,13 +843,13 @@ export class ColorUtils {
   ): string {
     switch (true) {
       case !clientStats || clientStats.total == 0:
-        return COLORS.purple;
+        return themedColor(COLORS.purple);
       case clientStats!.up + clientStats!.down < clientStats!.total - trafficDiff:
-        return COLORS.success;
+        return themedColor(COLORS.success);
       case clientStats!.up + clientStats!.down < clientStats!.total:
-        return COLORS.warning;
+        return themedColor(COLORS.warning);
       default:
-        return COLORS.danger;
+        return themedColor(COLORS.danger);
     }
   }
 
@@ -858,17 +859,17 @@ export class ColorUtils {
     const expiry = client.expiryTime;
     switch (true) {
       case expiry === null:
-        return COLORS.purple;
+        return themedColor(COLORS.purple);
       case (expiry as number) < 0:
-        return COLORS.success;
+        return themedColor(COLORS.success);
       case (expiry as number) == 0:
-        return COLORS.purple;
+        return themedColor(COLORS.purple);
       case now < (expiry as number) - threshold:
-        return COLORS.success;
+        return themedColor(COLORS.success);
       case now < (expiry as number):
-        return COLORS.warning;
+        return themedColor(COLORS.warning);
       default:
-        return COLORS.danger;
+        return themedColor(COLORS.danger);
     }
   }
 }

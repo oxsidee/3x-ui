@@ -144,6 +144,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "panelOutbound": {
         "type": "string"
       },
+      "panelTheme": {
+        "type": "string"
+      },
       "realityScanCandidates": {
         "type": "string"
       },
@@ -626,6 +629,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "outboundDownThreshold",
       "pageSize",
       "panelOutbound",
+      "panelTheme",
       "realityScanCandidates",
       "remarkTemplate",
       "restartXrayOnClientDisable",
@@ -933,6 +937,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "panelOutbound": {
+        "type": "string"
+      },
+      "panelTheme": {
         "type": "string"
       },
       "realityScanCandidates": {
@@ -1425,6 +1432,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "outboundDownThreshold",
       "pageSize",
       "panelOutbound",
+      "panelTheme",
       "realityScanCandidates",
       "remarkTemplate",
       "restartXrayOnClientDisable",
