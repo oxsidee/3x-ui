@@ -12,6 +12,21 @@ html[data-ui-theme='iscreation'] {
   --brand-sans: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, sans-serif;
   --brand-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --brand-ease: cubic-bezier(0.16, 0.84, 0.2, 1);
+  --glass-fill: rgba(20, 20, 20, 0.64);
+  --glass-dense: rgba(20, 20, 20, 0.8);
+  --glass-edge: rgba(244, 244, 242, 0.06);
+  --glass-blur: blur(24px) saturate(120%);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 24px 60px -28px rgba(0, 0, 0, 0.75);
+  --glass-rim: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.06) 30%,
+    rgba(255, 255, 255, 0) 55%,
+    rgba(255, 255, 255, 0.05) 80%,
+    rgba(255, 59, 59, 0.22)
+  );
   background: var(--brand-ink);
 }
 
@@ -24,7 +39,7 @@ html[data-ui-theme='iscreation'] body select {
 }
 
 html[data-ui-theme='iscreation'] body {
-  background: var(--brand-ink);
+  background: transparent;
   color: var(--brand-paper);
   -webkit-font-smoothing: antialiased;
 }
@@ -43,39 +58,6 @@ html[data-ui-theme='iscreation'] body::after {
 @media print {
   html[data-ui-theme='iscreation'] body::after {
     display: none;
-  }
-}
-
-@media (pointer: fine) {
-  html[data-ui-theme='iscreation'],
-  html[data-ui-theme='iscreation'] body {
-    cursor:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 2 21 10 13 13 10 21Z' fill='%23FF3B3B' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-        2 2,
-      auto;
-  }
-
-  html[data-ui-theme='iscreation']
-    :is(
-      a[href],
-      button:not(:disabled),
-      [role='button']:not([aria-disabled='true']),
-      [role='tab'],
-      [role='switch']:not(:disabled),
-      [role='menuitem']:not([aria-disabled='true']),
-      .ant-select-item-option,
-      .ant-segmented-item,
-      label.ant-checkbox-wrapper,
-      label.ant-radio-wrapper,
-      summary
-    ),
-  html[data-ui-theme='iscreation']
-    :is(a[href], button:not(:disabled), [role='tab'], [role='menuitem'], label)
-    * {
-    cursor:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 24 24'%3E%3Cg transform='rotate(-12 2 2)'%3E%3Cpath d='M2 2 21 10 13 13 10 21Z' fill='%23FFFFFF' stroke='%23FF3B3B' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E")
-        2 2,
-      pointer;
   }
 }
 
@@ -114,8 +96,8 @@ html[data-ui-theme='iscreation']
     .api-docs-page,
     .sponsors-page
   ) {
-  --bg-page: var(--brand-ink);
-  --bg-card: var(--brand-graphite);
+  --bg-page: transparent;
+  --bg-card: var(--glass-fill);
 }
 
 html[data-ui-theme='iscreation']
@@ -132,8 +114,10 @@ html[data-ui-theme='iscreation']
     .sponsors-page
   )
   .ant-card {
+  position: relative;
+  isolation: isolate;
   border-radius: 24px;
-  border-color: var(--brand-line);
+  border-color: var(--glass-edge);
   box-shadow: none;
 }
 
@@ -152,7 +136,7 @@ html[data-ui-theme='iscreation']
   )
   .ant-card.ant-card-hoverable:hover {
   box-shadow: none;
-  border-color: rgba(244, 244, 242, 0.28);
+  border-color: rgba(244, 244, 242, 0.2);
 }
 
 html[data-ui-theme='iscreation'] .brand-heading {
@@ -234,10 +218,6 @@ html[data-ui-theme='iscreation'] .ant-modal-confirm-title {
   letter-spacing: -0.04em;
 }
 
-html[data-ui-theme='iscreation'] .ant-modal-container {
-  border: 1px solid var(--brand-line);
-}
-
 html[data-ui-theme='iscreation'] .ant-btn {
   transition:
     color 0.3s var(--brand-ease),
@@ -306,14 +286,15 @@ html[data-ui-theme='iscreation'] .ant-drawer .lock {
 }
 
 html[data-ui-theme='iscreation'] .login-app {
-  --bg-page: var(--brand-ink);
+  --bg-page: transparent;
   --bg-card-solid: var(--brand-graphite);
   --color-text: var(--brand-paper);
-  background: var(--brand-ink);
+  background: transparent;
 }
 
 html[data-ui-theme='iscreation'] .login-app::before,
 html[data-ui-theme='iscreation'] .login-app::after,
+html[data-ui-theme='iscreation'] .login-app .login-wrapper::before,
 html[data-ui-theme='iscreation'] .login-app .login-content::before,
 html[data-ui-theme='iscreation'] .login-app .login-content::after,
 html[data-ui-theme='iscreation'] .login-app .login-wrapper::after,
@@ -321,53 +302,8 @@ html[data-ui-theme='iscreation'] .login-app .login-card::before {
   display: none;
 }
 
-html[data-ui-theme='iscreation'] .login-app .login-wrapper {
-  isolation: isolate;
-}
-
-html[data-ui-theme='iscreation'] .login-app .login-wrapper::before {
-  content: '';
-  position: absolute;
-  inset: auto;
-  top: 50%;
-  left: 50%;
-  width: min(720px, 100vw);
-  height: min(720px, 100vw);
-  max-width: none;
-  max-height: none;
-  border-radius: 50%;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    rgba(255, 59, 59, 0.36),
-    rgba(255, 59, 59, 0.14) 55%,
-    rgba(255, 59, 59, 0)
-  );
-  filter: blur(56px);
-  translate: -50% -50%;
-  animation: brand-glow 8s ease-in-out infinite;
-}
-
-@keyframes brand-glow {
-  0%,
-  100% {
-    opacity: 0.5;
-    transform: scale(0.94);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-
 html[data-ui-theme='iscreation'] .login-app .login-card {
-  background: var(--brand-graphite);
-  border: 1px solid var(--brand-line);
   border-radius: 28px;
-  box-shadow: none;
-  backdrop-filter: none;
 }
 
 html[data-ui-theme='iscreation'] .login-app .brand {
@@ -396,10 +332,6 @@ html[data-ui-theme='iscreation'] .login-app .welcome em {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-ui-theme='iscreation'] .login-app .login-wrapper::before {
-    animation: none;
-  }
-
   html[data-ui-theme='iscreation'] .ant-btn {
     transition: none;
   }
@@ -432,12 +364,11 @@ html[data-ui-theme='iscreation']
   color: var(--brand-paper) !important;
 }
 
-html[data-ui-theme='iscreation'] .ant-sidebar .ant-layout-sider,
 html[data-ui-theme='iscreation'] .ant-sidebar .ant-layout-sider-children,
 html[data-ui-theme='iscreation'] .ant-sidebar .ant-menu,
 html[data-ui-theme='iscreation'] .ant-drawer.dark .ant-drawer-body,
 html[data-ui-theme='iscreation'] .ant-drawer.dark .ant-menu {
-  background: var(--brand-ink) !important;
+  background: transparent !important;
 }
 
 html[data-ui-theme='iscreation'] .api-docs-page.is-dark {
@@ -675,4 +606,141 @@ html[data-ui-theme='iscreation']
   .ant-select-item-option-selected:not(.ant-select-item-option-disabled)
   :is(.ant-select-item-option-state, .anticon) {
   color: var(--brand-ink);
+}
+
+html[data-ui-theme='iscreation'] .ant-layout .ant-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  border-radius: inherit;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  pointer-events: none;
+}
+
+html[data-ui-theme='iscreation'] .ant-layout .ant-card::after,
+html[data-ui-theme='iscreation'] .ant-modal-container::after,
+html[data-ui-theme='iscreation'] .login-app .login-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  display: block;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+html[data-ui-theme='iscreation'] .ant-layout .ant-card .ant-card::before {
+  background: rgba(244, 244, 242, 0.035);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html[data-ui-theme='iscreation'] .ant-layout .ant-card .ant-card::after {
+  display: none;
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-container,
+html[data-ui-theme='iscreation'] .login-app .login-card,
+html[data-ui-theme='iscreation'] body .command-palette-modal.dark,
+html[data-ui-theme='iscreation'] .ant-drawer .ant-drawer-section,
+html[data-ui-theme='iscreation'] .ant-dropdown .ant-dropdown-menu,
+html[data-ui-theme='iscreation'] .ant-select-dropdown,
+html[data-ui-theme='iscreation'] .ant-picker-dropdown .ant-picker-panel-container,
+html[data-ui-theme='iscreation'] .ant-popover .ant-popover-container,
+html[data-ui-theme='iscreation'] .ant-notification-notice,
+html[data-ui-theme='iscreation'] .ant-message-notice-content {
+  background: var(--glass-dense);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-container,
+html[data-ui-theme='iscreation'] .login-app .login-card,
+html[data-ui-theme='iscreation'] body .command-palette-modal.dark {
+  position: relative;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-header {
+  background: transparent;
+}
+
+html[data-ui-theme='iscreation'] .ant-modal-mask,
+html[data-ui-theme='iscreation'] .ant-drawer-mask {
+  background: rgba(10, 10, 10, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+html[data-ui-theme='iscreation'] .ant-sidebar > .ant-layout-sider {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-page {
+  container-type: inline-size;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar .brand-heading {
+  order: 0;
+  flex: 0 0 auto;
+  margin-block: 0;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar .ov-bar-actions {
+  order: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar-actions .ant-btn {
+  padding-inline: 10px;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar-actions .ov-bar-sep {
+  margin-inline: 2px;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar::after {
+  content: '';
+  order: 2;
+  flex-basis: 100%;
+}
+
+html[data-ui-theme='iscreation'] .index-page .ov-bar > :not(.brand-heading, .ov-bar-actions) {
+  order: 3;
+}
+
+@container (max-width: 1240px) {
+  html[data-ui-theme='iscreation'] .index-page .ov-bar-actions .ant-btn {
+    width: 40px;
+    min-width: 40px;
+    padding-inline: 0;
+  }
+
+  html[data-ui-theme='iscreation'] .index-page .ov-bar-actions .ant-btn > span:not(.ant-btn-icon) {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-ui-theme='iscreation'] .index-page .ov-bar .brand-heading {
+    flex-basis: 100%;
+  }
 }

@@ -20,6 +20,7 @@ import { activateOnKey } from '@/utils/a11y';
 import type { Status } from '@/models/status';
 
 interface OverviewActionBarProps {
+  heading?: ReactNode;
   status: Status;
   isMobile: boolean;
   accessLogEnable: boolean;
@@ -54,6 +55,7 @@ const XRAY_STATE_KEYS: Record<string, string> = {
 };
 
 export default function OverviewActionBar({
+  heading,
   status,
   isMobile,
   accessLogEnable,
@@ -165,6 +167,7 @@ export default function OverviewActionBar({
 
   return (
     <div className="ov-bar">
+      {heading}
       {status.xray.errorMsg ? (
         <Tooltip title={<span className="ov-error-detail">{status.xray.errorMsg}</span>}>
           {statePill}
@@ -212,6 +215,7 @@ export default function OverviewActionBar({
                 size={size}
                 icon={action.icon}
                 aria-label={action.text}
+                title={action.text}
                 onClick={action.onClick}
               >
                 {isMobile ? undefined : action.text}

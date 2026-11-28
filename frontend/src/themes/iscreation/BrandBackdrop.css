@@ -1,0 +1,177 @@
+.brand-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.brand-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(620px circle at 50% 46%, rgba(255, 59, 59, 0.22), transparent 65%);
+}
+
+.brand-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(244, 244, 242, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 244, 242, 0.12) 1px, transparent 1px);
+  background-size: 96px 96px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 20%, transparent 75%);
+  opacity: 0.5;
+}
+
+.brand-orbits {
+  position: absolute;
+  z-index: 2;
+  right: -200px;
+  top: 44%;
+  width: 980px;
+  height: 980px;
+  transform: translateY(-50%);
+  animation: brand-appear 2s 0.4s both;
+}
+
+.brand-ring {
+  position: absolute;
+  border: 1px solid rgba(244, 244, 242, 0.12);
+  border-radius: 50%;
+  animation: brand-spin linear infinite;
+}
+
+.brand-ring-1 {
+  inset: 0;
+  animation-duration: 80s;
+}
+
+.brand-ring-2 {
+  inset: 130px;
+  animation-duration: 50s;
+  animation-direction: reverse;
+  border-style: dashed;
+}
+
+.brand-ring-3 {
+  inset: 260px;
+  animation-duration: 32s;
+}
+
+.brand-ring-4 {
+  inset: 370px;
+  animation-duration: 18s;
+  animation-direction: reverse;
+  border-color: rgba(255, 59, 59, 0.55);
+}
+
+.brand-dot {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: #ff3b3b;
+  box-shadow: 0 0 24px 4px rgba(255, 59, 59, 0.7);
+}
+
+.brand-dot-paper {
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: #f4f4f2;
+  box-shadow: none;
+}
+
+.brand-core {
+  position: absolute;
+  inset: 450px;
+  border-radius: 50%;
+  background: #ff3b3b;
+}
+
+.brand-core::before,
+.brand-core::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ff3b3b;
+  border-radius: 50%;
+  animation: brand-ring-pulse 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.brand-core::after {
+  animation-delay: 1.4s;
+}
+
+@keyframes brand-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes brand-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes brand-ring-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .brand-orbits {
+    right: -320px;
+    top: 30%;
+    width: 620px;
+    height: 620px;
+  }
+
+  .brand-ring-2 {
+    inset: 80px;
+  }
+
+  .brand-ring-3 {
+    inset: 160px;
+  }
+
+  .brand-ring-4 {
+    inset: 230px;
+  }
+
+  .brand-core {
+    inset: 285px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-orbits,
+  .brand-ring,
+  .brand-core::before,
+  .brand-core::after {
+    animation: none;
+  }
+}
+
+@media print {
+  .brand-backdrop {
+    display: none;
+  }
+}

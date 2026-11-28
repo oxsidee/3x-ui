@@ -1,5 +1,6 @@
 export const PALETTE = {
   ink: '#0A0A0A',
+  well: 'rgba(10, 10, 10, 0.45)',
   paper: '#F4F4F2',
   red: '#FF3B3B',
   deepRed: '#D21C1C',

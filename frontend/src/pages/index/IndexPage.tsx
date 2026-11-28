@@ -171,7 +171,7 @@ export default function IndexPage() {
 
         <Layout className="content-shell">
           <Layout.Content className="content-area">
-            <PageHeading />
+            {(!fetched || fetchError) && <PageHeading />}
             <Spin
               spinning={loading || !fetched}
               delay={200}
@@ -194,6 +194,7 @@ export default function IndexPage() {
               ) : (
                 <div className="ov-page">
                   <OverviewActionBar
+                    heading={<PageHeading />}
                     status={status}
                     isMobile={isMobile}
                     accessLogEnable={accessLogEnable}

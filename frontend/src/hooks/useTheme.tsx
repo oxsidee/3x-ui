@@ -6,6 +6,7 @@ import type { ThemeConfig } from 'antd';
 import { normalizeUiTheme } from '@/themes';
 import type { UiTheme } from '@/themes';
 import { buildIScreationTheme } from '@/themes/iscreation/antd';
+import BrandBackdrop from '@/themes/iscreation/BrandBackdrop';
 import { applyIScreationHead, removeIScreationHead } from '@/themes/iscreation/head';
 import '@/themes/iscreation/theme.css';
 
@@ -214,7 +215,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [isDark, isUltra, toggleTheme, toggleUltra, antdThemeConfig, uiTheme, setUiTheme],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>
+      {uiTheme === 'iscreation' && <BrandBackdrop />}
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): ThemeContextValue {
