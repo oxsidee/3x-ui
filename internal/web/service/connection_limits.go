@@ -25,19 +25,20 @@ type nodeConnection struct {
 	TotalGB    int64
 	LimitIP    int
 	LimitHwid  int
+	SpeedLimit int
 	ExpiryTime int64
 	Up         int64
 	Down       int64
 }
 
 func (c nodeConnection) link() model.ClientInbound {
-	return model.ClientInbound{ClientId: c.ClientId, InboundId: c.InboundId, TotalGB: c.TotalGB, LimitIP: c.LimitIP, LimitHwid: c.LimitHwid, ExpiryTime: c.ExpiryTime, Up: c.Up, Down: c.Down}
+	return model.ClientInbound{ClientId: c.ClientId, InboundId: c.InboundId, TotalGB: c.TotalGB, LimitIP: c.LimitIP, LimitHwid: c.LimitHwid, SpeedLimit: c.SpeedLimit, ExpiryTime: c.ExpiryTime, Up: c.Up, Down: c.Down}
 }
 
 func loadNodeConnections(nodeID int) ([]nodeConnection, error) {
 	var rows []nodeConnection
 	err := database.GetDB().Table("client_inbounds").
-		Select("client_inbounds.client_id, client_inbounds.inbound_id, clients.email, inbounds.tag, inbounds.protocol, client_inbounds.total_gb, client_inbounds.limit_ip, client_inbounds.limit_hwid, client_inbounds.expiry_time, client_inbounds.up, client_inbounds.down").
+		Select("client_inbounds.client_id, client_inbounds.inbound_id, clients.email, inbounds.tag, inbounds.protocol, client_inbounds.total_gb, client_inbounds.limit_ip, client_inbounds.limit_hwid, client_inbounds.speed_limit, client_inbounds.expiry_time, client_inbounds.up, client_inbounds.down").
 		Joins("JOIN clients ON clients.id = client_inbounds.client_id").
 		Joins("JOIN inbounds ON inbounds.id = client_inbounds.inbound_id").
 		Where("inbounds.node_id = ? AND inbounds.protocol IN ?", nodeID, connectionLimitProtocolList()).
@@ -141,6 +142,9 @@ func applyConnectionLimitsToEntry(entry map[string]any, link model.ClientInbound
 	if link.LimitIP > 0 {
 		entry["limitIp"] = link.LimitIP
 	}
+	if link.SpeedLimit > 0 {
+		entry["speedLimit"] = link.SpeedLimit
+	}
 	if link.ExpiryTime != 0 {
 		entry["expiryTime"] = link.ExpiryTime
 	}
@@ -172,6 +176,7 @@ func (r ConnectionLimitResolver) ProjectClient(nodeID int, ib *model.Inbound, no
 		if link.LimitIP > 0 {
 			client.LimitIP = link.LimitIP
 		}
+		client.SpeedLimit = link.SpeedLimit
 		if link.ExpiryTime != 0 {
 			client.ExpiryTime = link.ExpiryTime
 		}
@@ -361,6 +366,7 @@ func translateSnapshotSettings(raw string, tags map[string]struct{}, records map
 		}
 		changed = true
 		entry["email"] = base
+		delete(entry, "speedLimit")
 		if rec, ok := records[base]; ok {
 			entry["totalGB"] = rec.TotalGB
 			entry["limitIp"] = rec.LimitIP
@@ -555,11 +561,12 @@ type ConnectionLimitInput struct {
 	TotalGB    int64 `json:"totalGB"`
 	LimitIP    int   `json:"limitIp"`
 	LimitHwid  int   `json:"limitHwid"`
+	SpeedLimit int   `json:"speedLimit"`
 	ExpiryTime int64 `json:"expiryTime"`
 }
 
 func (in ConnectionLimitInput) hasLimits() bool {
-	return in.TotalGB > 0 || in.LimitIP > 0 || in.LimitHwid > 0 || in.ExpiryTime != 0
+	return in.TotalGB > 0 || in.LimitIP > 0 || in.LimitHwid > 0 || in.SpeedLimit > 0 || in.ExpiryTime != 0
 }
 
 var connectionLimitProtocols = map[model.Protocol]struct{}{
@@ -591,10 +598,10 @@ func (s *ClientService) SetConnectionLimits(clientId int, inputs []ConnectionLim
 		if !ok {
 			return nil, fmt.Errorf("client is not attached to inbound %d", in.InboundId)
 		}
-		if in.TotalGB < 0 || in.LimitIP < 0 || in.LimitHwid < 0 {
+		if in.TotalGB < 0 || in.LimitIP < 0 || in.LimitHwid < 0 || in.SpeedLimit < 0 {
 			return nil, fmt.Errorf("connection limits must not be negative")
 		}
-		if in.TotalGB == link.TotalGB && in.LimitIP == link.LimitIP && in.LimitHwid == link.LimitHwid && in.ExpiryTime == link.ExpiryTime {
+		if in.TotalGB == link.TotalGB && in.LimitIP == link.LimitIP && in.LimitHwid == link.LimitHwid && in.SpeedLimit == link.SpeedLimit && in.ExpiryTime == link.ExpiryTime {
 			continue
 		}
 		var inbound model.Inbound
@@ -609,7 +616,7 @@ func (s *ClientService) SetConnectionLimits(clientId int, inputs []ConnectionLim
 		}
 		if err := db.Model(&model.ClientInbound{}).
 			Where("client_id = ? AND inbound_id = ?", clientId, in.InboundId).
-			Updates(map[string]any{"total_gb": in.TotalGB, "limit_ip": in.LimitIP, "limit_hwid": in.LimitHwid, "expiry_time": in.ExpiryTime}).Error; err != nil {
+			Updates(map[string]any{"total_gb": in.TotalGB, "limit_ip": in.LimitIP, "limit_hwid": in.LimitHwid, "speed_limit": in.SpeedLimit, "expiry_time": in.ExpiryTime}).Error; err != nil {
 			return nil, err
 		}
 		if inbound.NodeID != nil {

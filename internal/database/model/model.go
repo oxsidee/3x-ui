@@ -956,8 +956,9 @@ type Client struct {
 	ForwardedPorts      string           `json:"forwardedPorts,omitempty"` // AmneziaWG per-client port-forwarding spec, e.g. "80,443,8000-8100"
 	Secret              string           `json:"secret,omitempty" example:"ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d"`
 	AdTag               string           `json:"adTag,omitempty" example:"0123456789abcdef0123456789abcdef"`
-	Email               string           `json:"email"`                            // Client email identifier
-	LimitIP             int              `json:"limitIp"`                          // IP limit for this client
+	Email               string           `json:"email"`   // Client email identifier
+	LimitIP             int              `json:"limitIp"` // IP limit for this client
+	SpeedLimit          int              `json:"speedLimit,omitempty" form:"speedLimit"`
 	TotalGB             int64            `json:"totalGB" form:"totalGB"`           // Total traffic limit in GB
 	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`     // Expiration timestamp
 	Enable              bool             `json:"enable" form:"enable"`             // Whether the client is enabled
@@ -999,6 +1000,7 @@ type ClientRecord struct {
 	AdTag             string         `json:"adTag" gorm:"column:ad_tag;default:''"`
 	LimitIP           int            `json:"limitIp" gorm:"column:limit_ip"`
 	LimitHwid         int            `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
+	SpeedLimit        int            `json:"speedLimit" gorm:"column:speed_limit;default:0"`
 	TotalGB           int64          `json:"totalGB" gorm:"column:total_gb"`
 	ExpiryTime        int64          `json:"expiryTime" gorm:"column:expiry_time"`
 	Enable            bool           `json:"enable" gorm:"default:true"`
@@ -1110,6 +1112,7 @@ type ClientInbound struct {
 	TotalGB      int64  `json:"totalGB" gorm:"column:total_gb;default:0"`
 	LimitIP      int    `json:"limitIp" gorm:"column:limit_ip;default:0"`
 	LimitHwid    int    `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
+	SpeedLimit   int    `json:"speedLimit" gorm:"column:speed_limit;default:0"`
 	ExpiryTime   int64  `json:"expiryTime" gorm:"column:expiry_time;default:0"`
 	Up           int64  `json:"up" gorm:"column:up;default:0"`
 	Down         int64  `json:"down" gorm:"column:down;default:0"`
@@ -1125,7 +1128,7 @@ func (ci ClientInbound) Expired(nowMs int64) bool {
 }
 
 func (ci ClientInbound) HasLimits() bool {
-	return ci.TotalGB > 0 || ci.LimitIP > 0 || ci.LimitHwid > 0 || ci.ExpiryTime != 0
+	return ci.TotalGB > 0 || ci.LimitIP > 0 || ci.LimitHwid > 0 || ci.ExpiryTime != 0 || ci.SpeedLimit > 0
 }
 
 func (ClientInbound) TableName() string { return "client_inbounds" }
@@ -1298,6 +1301,7 @@ func (c *Client) ToRecord() *ClientRecord {
 		Security:          c.Security,
 		ClientHostRuleIds: CloneClientHostRuleIds(c.ClientHostRuleIds),
 		LimitIP:           c.LimitIP,
+		SpeedLimit:        c.SpeedLimit,
 		TotalGB:           c.TotalGB,
 		ExpiryTime:        c.ExpiryTime,
 		Enable:            c.Enable,
@@ -1358,6 +1362,7 @@ func (r *ClientRecord) ToClient() *Client {
 		Security:          r.Security,
 		ClientHostRuleIds: CloneClientHostRuleIds(r.ClientHostRuleIds),
 		LimitIP:           r.LimitIP,
+		SpeedLimit:        r.SpeedLimit,
 		TotalGB:           r.TotalGB,
 		ExpiryTime:        r.ExpiryTime,
 		Enable:            r.Enable,

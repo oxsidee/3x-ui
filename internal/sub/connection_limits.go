@@ -20,19 +20,20 @@ type subConnection struct {
 	TotalGB    int64
 	LimitIP    int
 	LimitHwid  int
+	SpeedLimit int
 	ExpiryTime int64
 	Up         int64
 	Down       int64
 }
 
 func (c subConnection) link() model.ClientInbound {
-	return model.ClientInbound{InboundId: c.InboundId, TotalGB: c.TotalGB, LimitIP: c.LimitIP, LimitHwid: c.LimitHwid, ExpiryTime: c.ExpiryTime, Up: c.Up, Down: c.Down}
+	return model.ClientInbound{InboundId: c.InboundId, TotalGB: c.TotalGB, LimitIP: c.LimitIP, LimitHwid: c.LimitHwid, SpeedLimit: c.SpeedLimit, ExpiryTime: c.ExpiryTime, Up: c.Up, Down: c.Down}
 }
 
 func loadSubConnections(subId string) []subConnection {
 	var rows []subConnection
 	if err := database.GetDB().Table("client_inbounds").
-		Select("client_inbounds.inbound_id, clients.email, inbounds.remark, client_inbounds.total_gb, client_inbounds.limit_ip, client_inbounds.limit_hwid, client_inbounds.expiry_time, client_inbounds.up, client_inbounds.down").
+		Select("client_inbounds.inbound_id, clients.email, inbounds.remark, client_inbounds.total_gb, client_inbounds.limit_ip, client_inbounds.limit_hwid, client_inbounds.speed_limit, client_inbounds.expiry_time, client_inbounds.up, client_inbounds.down").
 		Joins("JOIN clients ON clients.id = client_inbounds.client_id").
 		Joins("JOIN inbounds ON inbounds.id = client_inbounds.inbound_id").
 		Where("clients.sub_id = ? AND inbounds.enable = ?", subId, true).
@@ -103,6 +104,9 @@ func (s *SubService) ConnectionLimitsBanner(subId string) string {
 		case c.ExpiryTime > 0:
 			parts = append(parts, "до "+time.UnixMilli(c.ExpiryTime).In(time.Local).Format("02.01.2006"))
 		}
+		if c.SpeedLimit > 0 {
+			parts = append(parts, fmt.Sprintf("до %d Мбит/с", c.SpeedLimit))
+		}
 		if len(parts) == 0 {
 			continue
 		}
@@ -130,6 +134,7 @@ type SubPageConnection struct {
 	Expired    bool   `json:"expired"`
 	LimitIP    int    `json:"limitIp"`
 	LimitHwid  int    `json:"limitHwid"`
+	SpeedLimit int    `json:"speedLimit"`
 }
 
 func (s *SubService) ConnectionLimitsView(subId string) []SubPageConnection {
@@ -148,6 +153,7 @@ func (s *SubService) ConnectionLimitsView(subId string) []SubPageConnection {
 			Expired:    link.Expired(now),
 			LimitIP:    c.LimitIP,
 			LimitHwid:  c.LimitHwid,
+			SpeedLimit: c.SpeedLimit,
 		})
 	}
 	return out

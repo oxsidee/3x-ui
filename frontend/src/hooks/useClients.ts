@@ -49,6 +49,7 @@ export type ConnectionLimitInput = {
   totalGB: number;
   limitIp: number;
   limitHwid: number;
+  speedLimit: number;
   expiryTime: number;
 };
 

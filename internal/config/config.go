@@ -29,6 +29,8 @@ var (
 	buildDate   string
 )
 
+var forkRelease string
+
 // LogLevel represents the logging level for the application.
 type LogLevel string
 
@@ -77,6 +79,9 @@ func IsDevBuild() bool {
 // getPanelUpdateInfo latestVersion so a node on the current dev commit compares
 // as up to date instead of always showing "update available".
 func GetPanelVersion() string {
+	if IsForkRelease() {
+		return GetBaseVersion() + "-isc." + strings.TrimSpace(forkRelease)
+	}
 	if !IsDevBuild() {
 		return GetBaseVersion()
 	}
@@ -85,6 +90,10 @@ func GetPanelVersion() string {
 		commit = commit[:8]
 	}
 	return "dev+" + commit
+}
+
+func IsForkRelease() bool {
+	return strings.TrimSpace(forkRelease) != ""
 }
 
 // GetLogLevel returns the current logging level based on environment variables or defaults to Info.

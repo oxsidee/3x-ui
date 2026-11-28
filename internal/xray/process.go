@@ -644,6 +644,7 @@ func (p *process) Start() (err error) {
 	}
 
 	cmd := exec.CommandContext(context.Background(), GetBinaryPath(), "-c", configPath)
+	cmd.Env = speedLimitsEnviron()
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
 

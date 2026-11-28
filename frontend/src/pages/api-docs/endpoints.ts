@@ -708,6 +708,21 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/server/setAutoUpdate',
+        summary:
+          'Toggle installing new releases of this fork automatically. Only effective on Linux installs of a release build.',
+        params: [
+          {
+            name: 'enabled',
+            in: 'body (form)',
+            type: 'boolean',
+            desc: 'true = install new releases automatically.',
+          },
+        ],
+        body: 'enabled=true',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/server/updateGeofile',
         summary:
           'Refresh the default GeoIP / GeoSite data files. Use the /:fileName variant to update one file.',
@@ -1367,12 +1382,12 @@ export const sections: readonly Section[] = [
             name: 'connectionLimits',
             in: 'body',
             type: 'object[]',
-            desc: 'Rows of { inboundId, totalGB, limitIp, limitHwid, expiryTime }. totalGB is in bytes; 0 removes the quota. limitIp 0 inherits the client limit. limitHwid lets only the first N devices of the subscription receive this connection; requests without a HWID never receive it. expiryTime is a unix millisecond deadline after which the connection leaves the subscription and is disabled on the node; a negative value is a duration in milliseconds that starts on first use; 0 means no deadline. Inbounds not listed keep their current values.',
+            desc: 'Rows of { inboundId, totalGB, limitIp, limitHwid, speedLimit, expiryTime }. totalGB is in bytes; 0 removes the quota. speedLimit is in Mbit/s and caps upload and download separately, shared by all devices of the connection; 0 means no cap. It is enforced only by nodes running this fork with its patched Xray. limitIp 0 inherits the client limit. limitHwid lets only the first N devices of the subscription receive this connection; requests without a HWID never receive it. expiryTime is a unix millisecond deadline after which the connection leaves the subscription and is disabled on the node; a negative value is a duration in milliseconds that starts on first use; 0 means no deadline. Inbounds not listed keep their current values.',
           },
         ],
-        body: '{\n  "connectionLimits": [\n    { "inboundId": 1, "totalGB": 10737418240, "limitIp": 2, "limitHwid": 2, "expiryTime": -864000000 },\n    { "inboundId": 5, "totalGB": 0, "limitIp": 0, "limitHwid": 0, "expiryTime": 0 }\n  ]\n}',
+        body: '{\n  "connectionLimits": [\n    { "inboundId": 1, "totalGB": 10737418240, "limitIp": 2, "limitHwid": 2, "speedLimit": 50, "expiryTime": -864000000 },\n    { "inboundId": 5, "totalGB": 0, "limitIp": 0, "limitHwid": 0, "speedLimit": 0, "expiryTime": 0 }\n  ]\n}',
         response:
-          '{\n  "success": true,\n  "obj": [\n    { "clientId": 3, "inboundId": 1, "totalGB": 10737418240, "limitIp": 2, "limitHwid": 2, "expiryTime": -864000000, "up": 1048576, "down": 4194304 }\n  ]\n}',
+          '{\n  "success": true,\n  "obj": [\n    { "clientId": 3, "inboundId": 1, "totalGB": 10737418240, "limitIp": 2, "limitHwid": 2, "speedLimit": 50, "expiryTime": -864000000, "up": 1048576, "down": 4194304 }\n  ]\n}',
       },
       {
         method: 'POST',

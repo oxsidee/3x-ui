@@ -63,3 +63,54 @@ func TestSeedClearClientLevelLimits(t *testing.T) {
 		t.Fatal("the migration must run only once")
 	}
 }
+
+func TestSeedClearClientLevelLimitsKeepsConnectionsPushedByMaster(t *testing.T) {
+	if err := InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = CloseDB() })
+	if err := db.Where("seeder_name = ?", clientLimitsToConnectionsSeeder).Delete(&model.HistoryOfSeeders{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	pushed := model.ClientRecord{Email: "Ivan~in-1", SubID: "p", TotalGB: 10 << 30, LimitIP: 2, ExpiryTime: 1900000000000, Enable: true}
+	own := model.ClientRecord{Email: "Hope~other", SubID: "o", TotalGB: 3 << 30, Enable: true}
+	for _, c := range []*model.ClientRecord{&pushed, &own} {
+		if err := db.Create(c).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	ib := model.Inbound{
+		UserId: 1, Tag: "in-1", Port: 1, Protocol: model.VLESS, Enable: true,
+		Settings: `{"clients":[{"email":"Ivan~in-1","totalGB":10737418240},{"email":"Hope~other","totalGB":3221225472}]}`,
+	}
+	if err := db.Create(&ib).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&xray.ClientTraffic{InboundId: ib.Id, Email: "Ivan~in-1", Total: 10 << 30, ExpiryTime: 1900000000000, Enable: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	if err := seedClearClientLevelLimits(); err != nil {
+		t.Fatal(err)
+	}
+
+	var gotPushed, gotOwn model.ClientRecord
+	db.First(&gotPushed, pushed.Id)
+	db.First(&gotOwn, own.Id)
+	if gotPushed.TotalGB != 10<<30 || gotPushed.LimitIP != 2 || gotPushed.ExpiryTime != 1900000000000 {
+		t.Fatalf("connection pushed by master lost its limits: %+v", gotPushed)
+	}
+	if gotOwn.TotalGB != 0 {
+		t.Fatalf("own client kept its limits: %+v", gotOwn)
+	}
+	var traffic xray.ClientTraffic
+	db.Where("email = ?", "Ivan~in-1").First(&traffic)
+	if traffic.Total != 10<<30 || traffic.ExpiryTime != 1900000000000 {
+		t.Fatalf("traffic row = %+v", traffic)
+	}
+	var gotIb model.Inbound
+	db.First(&gotIb, ib.Id)
+	if !strings.Contains(gotIb.Settings, "10737418240") || strings.Contains(gotIb.Settings, "3221225472") {
+		t.Fatalf("settings = %s", gotIb.Settings)
+	}
+}

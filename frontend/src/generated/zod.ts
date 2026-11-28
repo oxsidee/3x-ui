@@ -466,6 +466,7 @@ export const ClientSchema = z.object({
   reverse: z.lazy(() => ClientReverseSchema).nullable().optional(),
   secret: z.string().optional(),
   security: z.string(),
+  speedLimit: z.number().int().optional(),
   subId: z.string(),
   tgId: z.number().int(),
   totalGB: z.number().int(),
@@ -484,6 +485,7 @@ export const ClientInboundSchema = z.object({
   inboundId: z.number().int(),
   limitHwid: z.number().int(),
   limitIp: z.number().int(),
+  speedLimit: z.number().int(),
   totalGB: z.number().int(),
   up: z.number().int(),
 });
@@ -528,6 +530,7 @@ export const ClientRecordSchema = z.object({
   reverse: z.unknown(),
   secret: z.string(),
   security: z.string(),
+  speedLimit: z.number().int(),
   subId: z.string(),
   tgId: z.number().int(),
   totalGB: z.number().int(),

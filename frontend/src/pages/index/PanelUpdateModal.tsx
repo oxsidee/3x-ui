@@ -27,8 +27,8 @@ interface BusyEvent {
 interface PanelUpdateModalProps {
   open: boolean;
   info: PanelUpdateInfo;
-  devChannelEnable?: boolean;
-  onChannelChange?: (dev: boolean) => void | Promise<void>;
+  autoUpdate?: boolean;
+  onAutoUpdateChange?: (enabled: boolean) => void | Promise<void>;
   onClose: () => void;
   onBusy: (e: BusyEvent) => void;
 }
@@ -36,14 +36,14 @@ interface PanelUpdateModalProps {
 export default function PanelUpdateModal({
   open,
   info,
-  devChannelEnable,
-  onChannelChange,
+  autoUpdate,
+  onAutoUpdateChange,
   onClose,
   onBusy,
 }: PanelUpdateModalProps) {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
-  const [channelBusy, setChannelBusy] = useState(false);
+  const [autoUpdateBusy, setAutoUpdateBusy] = useState(false);
 
   const isDev = info.channel === 'dev';
 
@@ -70,13 +70,13 @@ export default function PanelUpdateModal({
     return 'timeout';
   }
 
-  async function handleChannel(checked: boolean) {
-    if (!onChannelChange) return;
-    setChannelBusy(true);
+  async function handleAutoUpdate(checked: boolean) {
+    if (!onAutoUpdateChange) return;
+    setAutoUpdateBusy(true);
     try {
-      await onChannelChange(checked);
+      await onAutoUpdateChange(checked);
     } finally {
-      setChannelBusy(false);
+      setAutoUpdateBusy(false);
     }
   }
 
@@ -143,24 +143,15 @@ export default function PanelUpdateModal({
 
         <div className="version-list">
           <div className="version-list-item">
-            <span>{t('pages.index.devChannel')}</span>
+            <span>{t('pages.index.panelAutoUpdate')}</span>
             <Switch
-              aria-label={t('pages.index.devChannel')}
-              checked={!!devChannelEnable}
-              loading={channelBusy}
-              onChange={handleChannel}
+              aria-label={t('pages.index.panelAutoUpdate')}
+              checked={!!autoUpdate}
+              loading={autoUpdateBusy}
+              onChange={handleAutoUpdate}
             />
           </div>
         </div>
-
-        {devChannelEnable && (
-          <Alert
-            type="info"
-            className="mb-12"
-            title={t('pages.index.devChannelWarning')}
-            showIcon
-          />
-        )}
 
         <div className="version-list">
           <div className="version-list-item">

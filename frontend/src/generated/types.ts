@@ -442,6 +442,7 @@ export interface Client {
   reverse?: ClientReverse | null;
   secret?: string;
   security: string;
+  speedLimit?: number;
   subId: string;
   tgId: number;
   totalGB: number;
@@ -459,6 +460,7 @@ export interface ClientInbound {
   inboundId: number;
   limitHwid: number;
   limitIp: number;
+  speedLimit: number;
   totalGB: number;
   up: number;
 }
@@ -501,6 +503,7 @@ export interface ClientRecord {
   reverse: unknown;
   secret: string;
   security: string;
+  speedLimit: number;
   subId: string;
   tgId: number;
   totalGB: number;

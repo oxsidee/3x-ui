@@ -27,6 +27,7 @@ export const ConnectionLimitSchema = z.object({
   totalGB: z.number().int().min(0).default(0),
   limitIp: z.number().int().min(0).default(0),
   limitHwid: z.number().int().min(0).default(0),
+  speedLimit: z.number().int().min(0).default(0),
   expiryTime: z.number().int().default(0),
   up: z.number().default(0),
   down: z.number().default(0),

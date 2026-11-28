@@ -303,6 +303,8 @@ const (
 	cadenceXrayRunning   = "@every 1s"
 	cadenceXrayRestart   = "@every 30s"
 	cadenceXrayTraffic   = "@every 5s"
+	cadenceSpeedLimits   = "@every 2s"
+	cadenceAutoUpdate    = "@every 30m"
 	cadenceMtproto       = "@every 10s"
 	cadenceAmneziaWG     = "@every 10s"
 	cadenceTuic          = "@every 10s"
@@ -323,6 +325,10 @@ const (
 // startTask schedules background jobs (Xray checks, traffic jobs, cron
 // jobs) which the panel relies on for periodic maintenance and monitoring.
 func (s *Server) startTask(restartXray bool, loc *time.Location) {
+	speedJob := job.NewSpeedLimitsJob()
+	speedJob.Run()
+	_, _ = s.cron.AddJob(cadenceSpeedLimits, speedJob)
+	_, _ = s.cron.AddJob(cadenceAutoUpdate, job.NewPanelAutoUpdateJob())
 	if restartXray {
 		err := s.xrayService.RestartXray(true)
 		if err != nil {

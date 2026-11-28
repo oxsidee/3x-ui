@@ -3,15 +3,17 @@
 // clean three-part numeric tag, fall back to a normalized string inequality —
 // the same heuristic the Go side uses so the node "update available" badge
 // agrees with what the server would decide.
-function parseVersionParts(version: string): [number, number, number] | null {
-  const parts = version.trim().replace(/^v/, '').split('.');
+function parseVersionParts(version: string): number[] | null {
+  const [base, release = '0'] = version.trim().replace(/^v/, '').split('-isc.');
+  const parts = base.split('.');
   if (parts.length !== 3) return null;
+  parts.push(release);
   const out: number[] = [];
   for (const part of parts) {
     if (!/^\d+$/.test(part)) return null;
     out.push(Number(part));
   }
-  return [out[0], out[1], out[2]];
+  return out;
 }
 
 // Format a panel version for display. Dev builds report a "dev+<commit>"
@@ -36,7 +38,7 @@ export function isPanelUpdateAvailable(latest: string, current: string): boolean
   if (!a || !b) {
     return latest.trim().replace(/^v/, '') !== current.trim().replace(/^v/, '');
   }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < a.length; i++) {
     if (a[i] > b[i]) return true;
     if (a[i] < b[i]) return false;
   }

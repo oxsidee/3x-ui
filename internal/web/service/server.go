@@ -1136,6 +1136,9 @@ func parseXrayDigestSHA256(dgst []byte) (string, error) {
 }
 
 func (s *ServerService) UpdateXray(version string) error {
+	if xray.HasSpeedLimitBuild() {
+		return fmt.Errorf("xray with speed limits is updated together with the panel")
+	}
 	versions, err := s.GetXrayVersions()
 	if err != nil {
 		return err

@@ -206,6 +206,8 @@ var defaultValueMap = map[string]string{
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 	"panelOutbound":               "",
 	"devChannelEnable":            "false",
+	"panelAutoUpdate":             "true",
+	"panelAutoUpdateAttempt":      "",
 
 	// LDAP defaults
 	"ldapEnable":             "false",
@@ -1974,6 +1976,7 @@ func (s *SettingService) GetDefaultSettings(host string) (any, error) {
 		"webDomain":        func() (any, error) { return s.GetWebDomain() },
 		"subDomain":        func() (any, error) { return s.GetSubDomain() },
 		"devChannelEnable": func() (any, error) { return s.GetDevChannelEnable() },
+		"panelAutoUpdate":  func() (any, error) { return s.GetPanelAutoUpdate() },
 		"isDevBuild":       func() (any, error) { return config.IsDevBuild(), nil },
 	}
 

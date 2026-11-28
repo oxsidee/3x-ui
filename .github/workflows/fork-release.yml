@@ -1,0 +1,158 @@
+name: Fork release
+
+on:
+  push:
+    tags:
+      - "isc-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.parse.outputs.base }}
+      release: ${{ steps.parse.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: parse
+        run: |
+          base=$(tr -d '[:space:]' < internal/config/version)
+          release="${GITHUB_REF_NAME#isc-$base-}"
+          if [[ "$GITHUB_REF_NAME" != "isc-$base-$release" || ! "$release" =~ ^[0-9]+$ ]]; then
+            echo "tag must look like isc-$base-<number>, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npx vitest run --project unit --project components
+        working-directory: frontend
+      - run: go test ./internal/...
+
+  build:
+    needs: [version, test]
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            xray_zip: "64"
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            xray_zip: arm64-v8a
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - name: Build static panel
+        env:
+          RELEASE: ${{ needs.version.outputs.release }}
+        run: |
+          mkdir -p x-ui/bin
+          docker run --rm -v "$PWD:/src" -w /src -e RELEASE golang:1.27-alpine sh -c '
+            apk add --no-cache build-base git > /dev/null
+            git config --global --add safe.directory /src
+            CGO_ENABLED=1 CGO_CFLAGS=-D_LARGEFILE64_SOURCE GOTOOLCHAIN=auto go build \
+              -ldflags "-w -s -linkmode external -extldflags -static -X github.com/mhsanaei/3x-ui/v3/internal/config.forkRelease=$RELEASE" \
+              -o x-ui/x-ui .'
+      - name: Build Xray with speed limits
+        run: |
+          ./xray-speed-limit/build.sh "x-ui/bin/xray-linux-${{ matrix.arch }}"
+          echo 1 > x-ui/bin/xray-speed-limit
+      - name: Collect sidecars and geo files
+        run: |
+          cp x-ui.sh x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui/
+          cd x-ui/bin
+          fetch() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "$@"; }
+          mtg_ver=$(curl -sf --retry 5 -o /dev/null -w '%{redirect_url}' https://github.com/mhsanaei/mtg-multi/releases/latest | sed -n 's#.*/releases/tag/##p')
+          test -n "$mtg_ver"
+          pkg="mtg-multi-${mtg_ver#v}-linux-${{ matrix.arch }}"
+          fetch -O "https://github.com/mhsanaei/mtg-multi/releases/download/$mtg_ver/$pkg.tar.gz"
+          tar -xzf "$pkg.tar.gz"
+          mv "$pkg/mtg-multi" "mtg-linux-${{ matrix.arch }}"
+          rm -rf -- "./$pkg" "./$pkg.tar.gz"
+          fetch -o geoip.dat https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
+          fetch -o geosite.dat https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+          fetch -o geoip_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat
+          fetch -o geosite_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat
+          fetch -o geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
+          fetch -o geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
+      - name: Package
+        run: |
+          asset="x-ui-linux-${{ matrix.arch }}.tar.gz"
+          tar -czf "$asset" x-ui
+          sha256sum "$asset" > "$asset.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: x-ui-linux-${{ matrix.arch }}
+          path: x-ui-linux-${{ matrix.arch }}.tar.gz*
+
+  image:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          build-args: FORK_RELEASE=${{ needs.version.outputs.release }}
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ needs.version.outputs.base }}-isc.${{ needs.version.outputs.release }}
+            ghcr.io/${{ github.repository }}:latest
+
+  publish:
+    needs: [version, build, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --latest --verify-tag \
+            --title "${{ needs.version.outputs.base }}-isc.${{ needs.version.outputs.release }}" --generate-notes

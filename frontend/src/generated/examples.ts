@@ -447,6 +447,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "reverse": null,
     "secret": "ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d",
     "security": "",
+    "speedLimit": 0,
     "subId": "",
     "tgId": 0,
     "totalGB": 0,
@@ -463,6 +464,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "inboundId": 0,
     "limitHwid": 0,
     "limitIp": 0,
+    "speedLimit": 0,
     "totalGB": 0,
     "up": 0
   },
@@ -485,6 +487,7 @@ export const EXAMPLES: Record<string, unknown> = {
             "inboundId": 0,
             "limitHwid": 0,
             "limitIp": 0,
+            "speedLimit": 0,
             "totalGB": 0,
             "up": 0
           }
@@ -561,6 +564,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "reverse": null,
     "secret": "",
     "security": "",
+    "speedLimit": 0,
     "subId": "",
     "tgId": 0,
     "totalGB": 0,
@@ -603,6 +607,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "inboundId": 0,
         "limitHwid": 0,
         "limitIp": 0,
+        "speedLimit": 0,
         "totalGB": 0,
         "up": 0
       }

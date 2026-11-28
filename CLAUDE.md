@@ -86,6 +86,36 @@
      (`ConnectionLimitsView`). Тема IScreation (`~/PET/iscreation-sub-theme`, не в git)
      показывает их вместо общих «Трафик / Осталось / Действует до».
 
+4. **Скорость подключения** (`feat/connection-speed`).
+   - `client_inbounds.speed_limit` и `clients.speed_limit` (Мбит/с, 0 — без
+     ограничения), поле клиента `speedLimit`. Главная передаёт его на ноду вместе
+     с остальными лимитами пары; лимит отдельно на загрузку и отдачу, общий для
+     всех устройств подключения. Только инбаунды на нодах.
+   - Нода: `SyncSpeedLimits` (job раз в 2 с) пишет `bin/speed_limits.json`
+     (`email → байт/с`), путь уходит в Xray через `XRAY_SPEED_LIMITS`.
+   - Xray: патч `xray-speed-limit/speed-limit.patch` (ограничитель в диспетчере,
+     для лимитированных подключений отключается splice), сборка —
+     `xray-speed-limit/build.sh <выходной файл>`. Тег и коммит Xray зашиты в
+     скрипте: при смене версии Xray в upstream обновить их и переложить патч.
+   - Смена значения действует на новые и уже открытые соединения; соединение,
+     открытое без лимита с Vision (splice), получит лимит только после переподключения.
+   - Смена версии Xray из панели при сборке с патчем запрещена (маркер
+     `bin/xray-speed-limit`).
+   - Сеялка `ClientLimitsMovedToConnections` не трогает служебные email
+     `<email>~<тег>`, иначе первая установка форка на ноду обнулила бы лимиты.
+5. **Релизы и автообновление** (`feat/connection-speed`).
+   - Тег `isc-<версия>-<номер>` (например `isc-3.11.0-1`) запускает
+     `.github/workflows/fork-release.yml`: тесты, сборки linux amd64/arm64 с
+     патченным Xray, образ `ghcr.io/oxsidee/3x-ui`, релиз. Версия панели —
+     `3.11.0-isc.1`. Теги `v*` не использовать: на них срабатывают upstream-сборки.
+   - Обновление нод: `internal/web/service/panel/fork_update.sh` (встроен в
+     бинарь, проверяет sha256, меняет панель/Xray/mtg, `migrate`, откат при сбое).
+     Используется кнопкой обновления, обновлением нод с главной, меню `x-ui` и
+     задачей автообновления (раз в 30 мин, настройка `panelAutoUpdate`,
+     включена по умолчанию; повтор той же версии не чаще раза в сутки).
+   - Главная в Docker сама себя не обновляет: образ из ghcr и таймер из
+     `deploy/master/`.
+
 ### Правила владельца (перекрывают upstream)
 - Никаких комментариев в коде, скриптах и SQL. Upstream-правило «до 2 строк»
   для форка не действует: новый код пишем без комментариев.
@@ -102,12 +132,13 @@
 - Storybook-проект vitest требует `npx playwright install chromium`.
 
 ### Деплой
-- Главная панель: Docker, compose собирает образ из git:
-  `build: context: https://github.com/oxsidee/3x-ui.git#iscreation`,
-  затем `docker compose build 3x-ui && docker compose up -d`.
-- Ноды (RU/NL) работают на обычном upstream 3.11.0: подписки собирает только
-  главная. Ноды пересобирать, только если доработка меняет то, что исполняется
-  на ноде (маршрутизация Xray ноды, синхронизация master↔node).
+- Релиз: merge в `iscreation`, затем тег `isc-<версия>-<номер>` и push тега.
+- Главная панель: Docker, `image: ghcr.io/oxsidee/3x-ui:latest` (пакет должен
+  быть публичным), обновление — `docker compose pull 3x-ui && docker compose up -d 3x-ui`
+  или таймер `deploy/master/` (ждёт compose в `/opt/3x-ui`).
+- Ноды (RU/NL): этот же форк. Первый переход с upstream — бэкап БД ноды, затем
+  `bash <(curl -fLs https://raw.githubusercontent.com/oxsidee/3x-ui/iscreation/internal/web/service/panel/fork_update.sh)`;
+  дальше нода обновляется сама.
 
 ---
 

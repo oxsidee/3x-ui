@@ -1831,6 +1831,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "Security method (e.g., \"auto\", \"aes-128-gcm\")",
         "type": "string"
       },
+      "speedLimit": {
+        "type": "integer"
+      },
       "subId": {
         "description": "Subscription identifier",
         "type": "string"
@@ -1913,6 +1916,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "limitIp": {
         "type": "integer"
       },
+      "speedLimit": {
+        "type": "integer"
+      },
       "totalGB": {
         "format": "int64",
         "type": "integer"
@@ -1931,6 +1937,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "inboundId",
       "limitHwid",
       "limitIp",
+      "speedLimit",
       "totalGB",
       "up"
     ],
@@ -2084,6 +2091,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "security": {
         "type": "string"
       },
+      "speedLimit": {
+        "type": "integer"
+      },
       "subId": {
         "type": "string"
       },
@@ -2136,6 +2146,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "reverse",
       "secret",
       "security",
+      "speedLimit",
       "subId",
       "tgId",
       "totalGB",

@@ -353,3 +353,15 @@ func TestGetUpdateStatus(t *testing.T) {
 		t.Fatalf("unrecognized state normalizes to pending: State = %q, want %q", got.State, updateStatePending)
 	}
 }
+
+func TestForkVersion(t *testing.T) {
+	got, err := forkVersion("isc-3.11.0-12")
+	if err != nil || got != "3.11.0-isc.12" {
+		t.Fatalf("forkVersion = %q, %v", got, err)
+	}
+	for _, tag := range []string{"v3.11.0", "isc-3.11.0", "isc-3.11.0-"} {
+		if got, err := forkVersion(tag); err == nil {
+			t.Fatalf("forkVersion(%q) = %q, want an error", tag, got)
+		}
+	}
+}

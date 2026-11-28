@@ -125,6 +125,7 @@ export default function ClientConnectionTraffic({
               expiryText(c),
               c.limitIp > 0 ? `IP: ${c.limitIp}` : '',
               c.limitHwid > 0 ? `HWID: ${c.limitHwid}` : '',
+              c.speedLimit > 0 ? t('pages.clients.connectionSpeed', { value: c.speedLimit }) : '',
             ].filter(Boolean);
             return (
               <li key={c.inboundId} className="client-connection-traffic-item">

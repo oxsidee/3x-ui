@@ -72,6 +72,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/installXray/:version", a.installXray)
 	g.POST("/updatePanel", a.updatePanel)
 	g.POST("/setUpdateChannel", a.setUpdateChannel)
+	g.POST("/setAutoUpdate", a.setAutoUpdate)
 	g.POST("/updateGeofile", a.updateGeofile)
 	g.POST("/updateGeofile/:fileName", a.updateGeofile)
 	g.POST("/logs/:count", a.getLogs)
@@ -252,6 +253,16 @@ func (a *ServerController) setUpdateChannel(c *gin.Context) {
 	}
 	err = a.settingService.SetDevChannelEnable(dev)
 	jsonMsg(c, I18nWeb(c, "pages.index.updateChannelChanged"), err)
+}
+
+func (a *ServerController) setAutoUpdate(c *gin.Context) {
+	enabled, err := strconv.ParseBool(c.PostForm("enabled"))
+	if err != nil {
+		jsonMsg(c, "invalid data", err)
+		return
+	}
+	err = a.settingService.SetPanelAutoUpdate(enabled)
+	jsonMsg(c, I18nWeb(c, "pages.index.panelAutoUpdateChanged"), err)
 }
 
 // updateGeofile updates the specified geo file for Xray.

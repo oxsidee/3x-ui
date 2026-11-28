@@ -30,9 +30,12 @@ func Normalize(v string) string {
 	return strings.TrimPrefix(strings.TrimSpace(v), "v")
 }
 
-func parse(v string) ([3]int, bool) {
-	var result [3]int
-	parts := strings.Split(Normalize(v), ".")
+const forkSuffix = "-isc."
+
+func parse(v string) ([4]int, bool) {
+	var result [4]int
+	base, release, forked := strings.Cut(Normalize(v), forkSuffix)
+	parts := strings.Split(base, ".")
 	if len(parts) != 3 {
 		return result, false
 	}
@@ -42,6 +45,13 @@ func parse(v string) ([3]int, bool) {
 			return result, false
 		}
 		result[i] = n
+	}
+	if forked {
+		n, err := strconv.Atoi(release)
+		if err != nil {
+			return result, false
+		}
+		result[3] = n
 	}
 	return result, true
 }

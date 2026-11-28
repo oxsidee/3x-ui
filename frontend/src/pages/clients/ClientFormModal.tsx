@@ -117,6 +117,7 @@ type ConnectionLimitRow = {
   totalGB: number;
   limitIp: number;
   limitHwid: number;
+  speedLimit: number;
   expiryDate: number;
   delayedStart: boolean;
   delayedDays: number;
@@ -128,6 +129,7 @@ const EMPTY_CONNECTION_LIMIT: ConnectionLimitRow = {
   totalGB: 0,
   limitIp: 0,
   limitHwid: 0,
+  speedLimit: 0,
   expiryDate: 0,
   delayedStart: false,
   delayedDays: 0,
@@ -242,6 +244,7 @@ function toConnectionLimitRows(
       totalGB: bytesToGB(l.totalGB),
       limitIp: l.limitIp || 0,
       limitHwid: l.limitHwid || 0,
+      speedLimit: l.speedLimit || 0,
       expiryDate: expiry > 0 ? expiry : 0,
       delayedStart: expiry < 0,
       delayedDays: expiry < 0 ? Math.round(-expiry / DAY_MS) : 0,
@@ -371,11 +374,17 @@ export default function ClientFormModal({
   const secret = useWatch({ control: methods.control, name: 'secret' });
   const email = useWatch({ control: methods.control, name: 'email' });
   const uuid = useWatch({ control: methods.control, name: 'uuid' });
-  const trafficReset = useWatch({ control: methods.control, name: 'trafficReset' });
+  const trafficReset = useWatch({
+    control: methods.control,
+    name: 'trafficReset',
+  });
   const password = useWatch({ control: methods.control, name: 'password' });
   const subId = useWatch({ control: methods.control, name: 'subId' });
   const auth = useWatch({ control: methods.control, name: 'auth' });
-  const wgPrivateKey = useWatch({ control: methods.control, name: 'wgPrivateKey' });
+  const wgPrivateKey = useWatch({
+    control: methods.control,
+    name: 'wgPrivateKey',
+  });
   const {
     fields: externalLinkFields,
     append: appendExternalLink,
@@ -690,7 +699,10 @@ export default function ClientFormModal({
   // Host options cover selected inbounds only; bound disabled hosts stay
   // visible with a suffix so open+save never silently drops them.
   const { hosts: rawHostRules } = useRawHostsQuery();
-  const clientHostRuleIds = useWatch({ control: methods.control, name: 'clientHostRuleIds' });
+  const clientHostRuleIds = useWatch({
+    control: methods.control,
+    name: 'clientHostRuleIds',
+  });
   const hostRuleOptions = useMemo(() => {
     const selected = new Set(inboundIds || []);
     const bound = new Set(clientHostRuleIds || []);
@@ -708,7 +720,10 @@ export default function ClientFormModal({
         options.push({ value: id, label: base });
         seen.add(id);
       } else if (bound.has(id)) {
-        options.push({ value: id, label: t('pages.clients.hostRuleDisabled', { label: base }) });
+        options.push({
+          value: id,
+          label: t('pages.clients.hostRuleDisabled', { label: base }),
+        });
         seen.add(id);
       }
     }
@@ -969,11 +984,15 @@ export default function ClientFormModal({
     const connectionLimits: ConnectionLimitInput[] = connectionLimitInbounds
       .map((ib) => {
         const key = String(ib.id);
-        const row = { ...EMPTY_CONNECTION_LIMIT, ...values.connectionLimits?.[key] };
+        const row = {
+          ...EMPTY_CONNECTION_LIMIT,
+          ...values.connectionLimits?.[key],
+        };
         const before = originalLimits[key] ?? EMPTY_CONNECTION_LIMIT;
         const totalGB = Number(row.totalGB) || 0;
         const limitIp = Number(row.limitIp) || 0;
         const limitHwid = Number(row.limitHwid) || 0;
+        const speedLimit = Math.trunc(Number(row.speedLimit) || 0);
         const expiryTime = connectionExpiryTime({
           ...row,
           delayedDays: Number(row.delayedDays) || 0,
@@ -982,11 +1001,19 @@ export default function ClientFormModal({
           totalGB === before.totalGB &&
           limitIp === before.limitIp &&
           limitHwid === before.limitHwid &&
+          speedLimit === before.speedLimit &&
           expiryTime === connectionExpiryTime(before)
         ) {
           return null;
         }
-        return { inboundId: ib.id, totalGB: gbToBytes(totalGB), limitIp, limitHwid, expiryTime };
+        return {
+          inboundId: ib.id,
+          totalGB: gbToBytes(totalGB),
+          limitIp,
+          limitHwid,
+          speedLimit,
+          expiryTime,
+        };
       })
       .filter((r): r is ConnectionLimitInput => r !== null);
 
@@ -1009,7 +1036,12 @@ export default function ClientFormModal({
       } else {
         msg = await save(
           { client: clientPayload, inboundIds: values.inboundIds },
-          { isEdit: false, email: clientPayload.email as string, externalLinks, connectionLimits },
+          {
+            isEdit: false,
+            email: clientPayload.email as string,
+            externalLinks,
+            connectionLimits,
+          },
         );
       }
       if (msg?.success) close();
@@ -1030,7 +1062,11 @@ export default function ClientFormModal({
         zIndex={CLIENT_FORM_MODAL_Z_INDEX}
         style={{ top: 20 }}
         styles={{
-          body: { maxHeight: 'calc(100vh - 160px)', overflowY: 'auto', overflowX: 'hidden' },
+          body: {
+            maxHeight: 'calc(100vh - 160px)',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          },
         }}
         onCancel={close}
         footer={
@@ -1347,7 +1383,10 @@ export default function ClientFormModal({
                           <Select
                             options={[
                               { value: '', label: t('none') },
-                              ...FLOW_OPTIONS.map((k) => ({ value: k, label: k })),
+                              ...FLOW_OPTIONS.map((k) => ({
+                                value: k,
+                                label: k,
+                              })),
                             ]}
                           />
                         </FormField>
@@ -1355,7 +1394,10 @@ export default function ClientFormModal({
                       {showSecurity && (
                         <FormField name="security" label={t('pages.clients.vmessSecurity')}>
                           <Select
-                            options={VMESS_SECURITY_OPTIONS.map((k) => ({ value: k, label: k }))}
+                            options={VMESS_SECURITY_OPTIONS.map((k) => ({
+                              value: k,
+                              label: k,
+                            }))}
                           />
                         </FormField>
                       )}
@@ -1568,7 +1610,7 @@ export default function ClientFormModal({
                               {formatInboundLabel(ib.tag, ib.remark)}
                             </Typography.Text>
                             <Row gutter={16}>
-                              <Col xs={24} md={8}>
+                              <Col xs={24} md={6}>
                                 <FormField
                                   name={`connectionLimits.${ib.id}.totalGB`}
                                   label={t('pages.clients.connectionLimitTraffic')}
@@ -1576,7 +1618,7 @@ export default function ClientFormModal({
                                   <InputNumber min={0} step={1} style={{ width: '100%' }} />
                                 </FormField>
                               </Col>
-                              <Col xs={24} md={8}>
+                              <Col xs={24} md={6}>
                                 <FormField
                                   name={`connectionLimits.${ib.id}.limitIp`}
                                   label={t('pages.clients.connectionLimitIp')}
@@ -1585,12 +1627,25 @@ export default function ClientFormModal({
                                   <InputNumber min={0} step={1} style={{ width: '100%' }} />
                                 </FormField>
                               </Col>
-                              <Col xs={24} md={8}>
+                              <Col xs={24} md={6}>
                                 <FormField
                                   name={`connectionLimits.${ib.id}.limitHwid`}
                                   label={t('pages.clients.connectionLimitHwid')}
                                 >
                                   <InputNumber min={0} step={1} style={{ width: '100%' }} />
+                                </FormField>
+                              </Col>
+                              <Col xs={24} md={6}>
+                                <FormField
+                                  name={`connectionLimits.${ib.id}.speedLimit`}
+                                  label={t('pages.clients.connectionLimitSpeed')}
+                                >
+                                  <InputNumber
+                                    min={0}
+                                    step={1}
+                                    precision={0}
+                                    style={{ width: '100%' }}
+                                  />
                                 </FormField>
                               </Col>
                             </Row>
@@ -1829,7 +1884,13 @@ export default function ClientFormModal({
                 {entry.ip}
                 {entry.time ? ` (${entry.time})` : ''}
                 {entry.node ? (
-                  <span style={{ marginInlineStart: 6, opacity: 0.85, fontWeight: 600 }}>
+                  <span
+                    style={{
+                      marginInlineStart: 6,
+                      opacity: 0.85,
+                      fontWeight: 600,
+                    }}
+                  >
                     @ {entry.node}
                   </span>
                 ) : null}

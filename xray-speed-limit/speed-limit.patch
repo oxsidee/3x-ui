@@ -1,0 +1,402 @@
+diff --git a/app/dispatcher/default.go b/app/dispatcher/default.go
+index cae9735..3d60486 100644
+--- a/app/dispatcher/default.go
++++ b/app/dispatcher/default.go
+@@ -158,6 +158,11 @@ func (d *DefaultDispatcher) getLink(ctx context.Context) (*transport.Link, *tran
+ 		user = sessionInbound.User
+ 	}
+ 
++	if limit := userSpeedLimit(sessionInbound); limit != nil {
++		inboundLink.Writer = &speedWriter{bucket: &limit.up, Writer: inboundLink.Writer}
++		outboundLink.Writer = &speedWriter{bucket: &limit.down, Writer: outboundLink.Writer}
++	}
++
+ 	if user != nil && len(user.Email) > 0 {
+ 		p := d.policy.ForLevel(user.Level)
+ 		if p.Stats.UserUplink {
+@@ -194,6 +199,11 @@ func WrapLink(ctx context.Context, policyManager policy.Manager, statsManager st
+ 		user = sessionInbound.User
+ 	}
+ 
++	if limit := userSpeedLimit(sessionInbound); limit != nil {
++		link.Reader = &speedReader{bucket: &limit.up, Reader: link.Reader}
++		link.Writer = &speedWriter{bucket: &limit.down, Writer: link.Writer}
++	}
++
+ 	link.Reader = &buf.TimeoutWrapperReader{Reader: link.Reader}
+ 
+ 	if user != nil && len(user.Email) > 0 {
+diff --git a/app/dispatcher/speedlimit.go b/app/dispatcher/speedlimit.go
+new file mode 100644
+index 0000000..de8466b
+--- /dev/null
++++ b/app/dispatcher/speedlimit.go
+@@ -0,0 +1,177 @@
++package dispatcher
++
++import (
++	"encoding/json"
++	"errors"
++	"io/fs"
++	"os"
++	"sync"
++	"sync/atomic"
++	"time"
++
++	"github.com/xtls/xray-core/common"
++	"github.com/xtls/xray-core/common/buf"
++	"github.com/xtls/xray-core/common/session"
++)
++
++const (
++	speedLimitsEnv      = "XRAY_SPEED_LIMITS"
++	speedLimitsInterval = time.Second
++	speedBurst          = 100 * time.Millisecond
++)
++
++type speedBucket struct {
++	rate atomic.Int64
++	mu   sync.Mutex
++	next time.Time
++}
++
++func (b *speedBucket) reserve(size int32) time.Duration {
++	rate := b.rate.Load()
++	if rate <= 0 || size <= 0 {
++		return 0
++	}
++	b.mu.Lock()
++	defer b.mu.Unlock()
++	now := time.Now()
++	if floor := now.Add(-speedBurst); b.next.Before(floor) {
++		b.next = floor
++	}
++	b.next = b.next.Add(time.Duration(float64(size) / float64(rate) * float64(time.Second)))
++	return b.next.Sub(now)
++}
++
++type userSpeed struct {
++	up   speedBucket
++	down speedBucket
++}
++
++func (u *userSpeed) set(rate int64) {
++	u.up.rate.Store(rate)
++	u.down.rate.Store(rate)
++}
++
++func (u *userSpeed) limited() bool {
++	return u.down.rate.Load() > 0
++}
++
++type speedRegistry struct {
++	path    string
++	mu      sync.Mutex
++	rates   map[string]int64
++	users   map[string]*userSpeed
++	modTime time.Time
++	size    int64
++}
++
++func newSpeedRegistry(path string) *speedRegistry {
++	return &speedRegistry{path: path, users: map[string]*userSpeed{}}
++}
++
++var speedLimits = sync.OnceValue(func() *speedRegistry {
++	path := os.Getenv(speedLimitsEnv)
++	if path == "" {
++		return nil
++	}
++	r := newSpeedRegistry(path)
++	r.reload()
++	go func() {
++		for range time.Tick(speedLimitsInterval) {
++			r.reload()
++		}
++	}()
++	return r
++})
++
++func (r *speedRegistry) user(email string) *userSpeed {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	u, ok := r.users[email]
++	if !ok {
++		u = &userSpeed{}
++		u.set(r.rates[email])
++		r.users[email] = u
++	}
++	return u
++}
++
++func (r *speedRegistry) reload() {
++	info, err := os.Stat(r.path)
++	if errors.Is(err, fs.ErrNotExist) {
++		r.apply(nil, time.Time{}, 0)
++		return
++	}
++	if err != nil {
++		return
++	}
++	r.mu.Lock()
++	unchanged := info.ModTime().Equal(r.modTime) && info.Size() == r.size
++	r.mu.Unlock()
++	if unchanged {
++		return
++	}
++	data, err := os.ReadFile(r.path)
++	if err != nil {
++		return
++	}
++	var rates map[string]int64
++	if err := json.Unmarshal(data, &rates); err != nil {
++		return
++	}
++	r.apply(rates, info.ModTime(), info.Size())
++}
++
++func (r *speedRegistry) apply(rates map[string]int64, modTime time.Time, size int64) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	r.rates, r.modTime, r.size = rates, modTime, size
++	for email, u := range r.users {
++		u.set(rates[email])
++	}
++}
++
++func userSpeedLimit(inbound *session.Inbound) *userSpeed {
++	if inbound == nil || inbound.User == nil || inbound.User.Email == "" {
++		return nil
++	}
++	registry := speedLimits()
++	if registry == nil {
++		return nil
++	}
++	u := registry.user(inbound.User.Email)
++	if u.limited() {
++		inbound.CanSpliceCopy = 3
++	}
++	return u
++}
++
++type speedWriter struct {
++	bucket *speedBucket
++	Writer buf.Writer
++}
++
++func (w *speedWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
++	time.Sleep(w.bucket.reserve(mb.Len()))
++	return w.Writer.WriteMultiBuffer(mb)
++}
++
++func (w *speedWriter) Close() error {
++	return common.Close(w.Writer)
++}
++
++func (w *speedWriter) Interrupt() {
++	common.Interrupt(w.Writer)
++}
++
++type speedReader struct {
++	bucket *speedBucket
++	Reader buf.Reader
++	resume time.Time
++}
++
++func (r *speedReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
++	time.Sleep(time.Until(r.resume))
++	mb, err := r.Reader.ReadMultiBuffer()
++	r.resume = time.Now().Add(r.bucket.reserve(mb.Len()))
++	return mb, err
++}
+diff --git a/app/dispatcher/speedlimit_test.go b/app/dispatcher/speedlimit_test.go
+new file mode 100644
+index 0000000..3a05ff2
+--- /dev/null
++++ b/app/dispatcher/speedlimit_test.go
+@@ -0,0 +1,185 @@
++package dispatcher
++
++import (
++	"context"
++	"os"
++	"path/filepath"
++	"testing"
++	"time"
++
++	"github.com/xtls/xray-core/common/buf"
++	"github.com/xtls/xray-core/common/protocol"
++	"github.com/xtls/xray-core/common/session"
++	"github.com/xtls/xray-core/features/policy"
++	"github.com/xtls/xray-core/transport"
++)
++
++type discardWriter struct{ total int }
++
++func (w *discardWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
++	w.total += int(mb.Len())
++	buf.ReleaseMulti(mb)
++	return nil
++}
++
++type chunkReader struct{ size int }
++
++func (r *chunkReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
++	return chunk(r.size), nil
++}
++
++func chunk(size int) buf.MultiBuffer {
++	return buf.MergeBytes(nil, make([]byte, size))
++}
++
++func writeLimits(t *testing.T, path, body string) {
++	t.Helper()
++	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
++		t.Fatal(err)
++	}
++	stamp := time.Now().Add(time.Duration(len(body)) * time.Millisecond)
++	if err := os.Chtimes(path, stamp, stamp); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func testRegistry(t *testing.T, body string) (*speedRegistry, string) {
++	t.Helper()
++	path := filepath.Join(t.TempDir(), "limits.json")
++	writeLimits(t, path, body)
++	r := newSpeedRegistry(path)
++	r.reload()
++	return r, path
++}
++
++func elapsedWrites(t *testing.T, w buf.Writer, count, size int) time.Duration {
++	t.Helper()
++	start := time.Now()
++	for range count {
++		if err := w.WriteMultiBuffer(chunk(size)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	return time.Since(start)
++}
++
++func TestSpeedWriterPacesToRate(t *testing.T) {
++	r, _ := testRegistry(t, `{"a":200000}`)
++	w := &speedWriter{bucket: &r.user("a").down, Writer: &discardWriter{}}
++	got := elapsedWrites(t, w, 20, 10000)
++	if got < 700*time.Millisecond || got > 1300*time.Millisecond {
++		t.Fatalf("200000 bytes at 200000 B/s took %v", got)
++	}
++}
++
++func TestSpeedBucketIsSharedByConnectionsOfOneUser(t *testing.T) {
++	r, _ := testRegistry(t, `{"a":200000}`)
++	done := make(chan struct{})
++	start := time.Now()
++	for range 2 {
++		go func() {
++			w := &speedWriter{bucket: &r.user("a").down, Writer: &discardWriter{}}
++			for range 10 {
++				_ = w.WriteMultiBuffer(chunk(10000))
++			}
++			done <- struct{}{}
++		}()
++	}
++	<-done
++	<-done
++	if got := time.Since(start); got < 700*time.Millisecond {
++		t.Fatalf("two connections moved 200000 bytes at 200000 B/s in %v", got)
++	}
++}
++
++func TestSpeedReaderReturnsFirstChunkAtOnceAndPacesTheRest(t *testing.T) {
++	r, _ := testRegistry(t, `{"a":100000}`)
++	reader := &speedReader{bucket: &r.user("a").up, Reader: &chunkReader{size: 50000}}
++	start := time.Now()
++	mb, err := reader.ReadMultiBuffer()
++	if err != nil {
++		t.Fatal(err)
++	}
++	buf.ReleaseMulti(mb)
++	if got := time.Since(start); got > 50*time.Millisecond {
++		t.Fatalf("first read waited %v", got)
++	}
++	mb, err = reader.ReadMultiBuffer()
++	if err != nil {
++		t.Fatal(err)
++	}
++	buf.ReleaseMulti(mb)
++	if got := time.Since(start); got < 200*time.Millisecond {
++		t.Fatalf("second read waited only %v", got)
++	}
++}
++
++func TestSpeedReloadAppliesToExistingConnections(t *testing.T) {
++	r, path := testRegistry(t, `{"a":1000}`)
++	limits := r.user("a")
++	other := r.user("b")
++	if !limits.limited() || other.limited() {
++		t.Fatalf("limited: a=%v b=%v", limits.limited(), other.limited())
++	}
++	writeLimits(t, path, `{"b":5000000}`)
++	r.reload()
++	if limits.limited() || !other.limited() {
++		t.Fatalf("after reload limited: a=%v b=%v", limits.limited(), other.limited())
++	}
++	if got := other.up.rate.Load(); got != 5000000 {
++		t.Fatalf("b upload rate = %d", got)
++	}
++	writeLimits(t, path, `{broken`)
++	r.reload()
++	if !other.limited() {
++		t.Fatal("unreadable file dropped the limits")
++	}
++	if err := os.Remove(path); err != nil {
++		t.Fatal(err)
++	}
++	r.reload()
++	if other.limited() {
++		t.Fatal("removed file kept the limits")
++	}
++}
++
++func TestWrapLinkLimitsBothDirectionsAndStopsSplice(t *testing.T) {
++	r, _ := testRegistry(t, `{"slow":100000}`)
++	previous := speedLimits
++	speedLimits = func() *speedRegistry { return r }
++	t.Cleanup(func() { speedLimits = previous })
++
++	for _, tc := range []struct {
++		email      string
++		wantSplice int
++		wantSlow   bool
++	}{
++		{email: "slow", wantSplice: 3, wantSlow: true},
++		{email: "free", wantSplice: 2, wantSlow: false},
++	} {
++		t.Run(tc.email, func(t *testing.T) {
++			inbound := &session.Inbound{CanSpliceCopy: 2, User: &protocol.MemoryUser{Email: tc.email}}
++			ctx := session.ContextWithInbound(context.Background(), inbound)
++			link := WrapLink(ctx, policy.DefaultManager{}, nil, &transport.Link{Reader: &chunkReader{size: 50000}, Writer: &discardWriter{}})
++			if inbound.CanSpliceCopy != tc.wantSplice {
++				t.Fatalf("CanSpliceCopy = %d, want %d", inbound.CanSpliceCopy, tc.wantSplice)
++			}
++			start := time.Now()
++			for range 2 {
++				mb, err := link.Reader.ReadMultiBuffer()
++				if err != nil {
++					t.Fatal(err)
++				}
++				buf.ReleaseMulti(mb)
++			}
++			up := time.Since(start)
++			down := elapsedWrites(t, link.Writer, 1, 50000)
++			if slow := up > 200*time.Millisecond; slow != tc.wantSlow {
++				t.Fatalf("upload took %v", up)
++			}
++			if slow := down > 200*time.Millisecond; slow != tc.wantSlow {
++				t.Fatalf("download took %v", down)
++			}
++		})
++	}
++}

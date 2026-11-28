@@ -17,6 +17,7 @@ function conn(over: Partial<ConnectionLimit>): ConnectionLimit {
     totalGB: 0,
     limitIp: 0,
     limitHwid: 0,
+    speedLimit: 0,
     expiryTime: 0,
     up: 0,
     down: 0,
@@ -45,7 +46,7 @@ describe('ClientConnectionTraffic', () => {
       <ClientConnectionTraffic
         inboundsById={inboundsById}
         connections={[
-          conn({ inboundId: 1, totalGB: 10 * GB, limitHwid: 2 }),
+          conn({ inboundId: 1, totalGB: 10 * GB, limitHwid: 2, speedLimit: 50 }),
           conn({ inboundId: 5, expiryTime: -10 * 86400000 }),
         ]}
         now={0}
@@ -55,6 +56,8 @@ describe('ClientConnectionTraffic', () => {
     const items = document.querySelectorAll('.client-connection-traffic-item');
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain('HWID: 2');
+    expect(items[0].textContent).toContain('50 Mbit/s');
+    expect(items[1].textContent).not.toContain('Mbit/s');
     expect(items[1].textContent).toContain('10 d after first use');
   });
 

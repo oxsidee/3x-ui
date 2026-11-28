@@ -40,7 +40,6 @@ describe('panel update modal', () => {
           latestCommit: 'new',
           updateAvailable: true,
         }}
-        devChannelEnable
         onClose={onClose}
         onBusy={onBusy}
       />,
@@ -58,5 +57,26 @@ describe('panel update modal', () => {
       busy: true,
       tip: 'Installation is in progress, please do not refresh this page (dev+new)',
     });
+  });
+
+  it('switches automatic updates on', () => {
+    const onAutoUpdateChange = vi.fn();
+    renderWithProviders(
+      <PanelUpdateModal
+        open
+        info={{
+          currentVersion: '3.11.0-isc.1',
+          latestVersion: '3.11.0-isc.1',
+          updateAvailable: false,
+        }}
+        autoUpdate={false}
+        onAutoUpdateChange={onAutoUpdateChange}
+        onClose={vi.fn()}
+        onBusy={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Automatic updates' }));
+    expect(onAutoUpdateChange).toHaveBeenCalledWith(true);
   });
 });

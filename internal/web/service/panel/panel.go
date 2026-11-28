@@ -2,9 +2,9 @@ package panel
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -41,8 +41,8 @@ type PanelUpdateInfo struct {
 }
 
 const (
-	panelUpdaterURL      = "https://raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh"
-	maxPanelUpdaterBytes = 2 << 20
+	releasesAPIURL = "https://api.github.com/repos/oxsidee/3x-ui/releases"
+	forkTagPrefix  = "isc-"
 	// devReleaseTag is the fixed-tag rolling pre-release the CI force-moves to the
 	// newest main commit; the dev update channel installs from it.
 	devReleaseTag = "dev-latest"
@@ -137,7 +137,7 @@ func (s *PanelService) GetUpdateInfo() (*PanelUpdateInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	current := config.GetBaseVersion()
+	current := config.GetPanelVersion()
 	return &PanelUpdateInfo{
 		Channel:         "stable",
 		CurrentVersion:  current,
@@ -229,12 +229,16 @@ func (s *PanelService) startUpdate(useDev bool) (int64, error) {
 		return 0, fmt.Errorf("panel web update is supported only on Linux installations")
 	}
 
+	if os.Getenv("XUI_IN_DOCKER") == "true" {
+		return 0, fmt.Errorf("in Docker the panel is updated by pulling a new image")
+	}
+
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		return 0, fmt.Errorf("bash is required to run the panel updater: %w", err)
 	}
 
-	scriptPath, err := downloadPanelUpdater()
+	scriptPath, err := writePanelUpdater()
 	if err != nil {
 		return 0, err
 	}
@@ -372,49 +376,38 @@ func releaseUpdateSlot() {
 	updateMu.Unlock()
 }
 
-func downloadPanelUpdater() (string, error) {
-	client := (&service.SettingService{}).NewProxiedHTTPClient(15 * time.Second)
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, panelUpdaterURL, nil)
-	if reqErr != nil {
-		return "", fmt.Errorf("download panel updater: %w", reqErr)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("download panel updater: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("download panel updater: unexpected HTTP %d", resp.StatusCode)
-	}
+//go:embed fork_update.sh
+var forkUpdater []byte
 
+func writePanelUpdater() (string, error) {
 	file, err := os.CreateTemp("", "3x-ui-update-*.sh")
 	if err != nil {
 		return "", err
 	}
-	path := file.Name()
-	ok := false
-	defer func() {
-		_ = file.Close()
-		if !ok {
-			_ = os.Remove(path)
-		}
-	}()
-
-	n, err := io.Copy(file, io.LimitReader(resp.Body, maxPanelUpdaterBytes+1))
+	_, err = file.Write(forkUpdater)
+	if err == nil {
+		err = file.Chmod(0o700)
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
+		_ = os.Remove(file.Name())
 		return "", fmt.Errorf("write panel updater: %w", err)
 	}
-	if n == 0 {
-		return "", fmt.Errorf("panel updater download is empty")
+	return file.Name(), nil
+}
+
+func forkVersion(tag string) (string, error) {
+	rest, ok := strings.CutPrefix(tag, forkTagPrefix)
+	if !ok {
+		return "", fmt.Errorf("unexpected release tag %q", tag)
 	}
-	if n > maxPanelUpdaterBytes {
-		return "", fmt.Errorf("panel updater exceeds %d bytes", maxPanelUpdaterBytes)
+	cut := strings.LastIndex(rest, "-")
+	if cut <= 0 || cut == len(rest)-1 {
+		return "", fmt.Errorf("unexpected release tag %q", tag)
 	}
-	if err := file.Chmod(0o700); err != nil {
-		return "", err
-	}
-	ok = true
-	return path, nil
+	return rest[:cut] + "-isc." + rest[cut+1:], nil
 }
 
 func fetchLatestPanelVersion() (string, error) {
@@ -422,18 +415,15 @@ func fetchLatestPanelVersion() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if release.TagName == "" {
-		return "", fmt.Errorf("latest panel release tag is empty")
-	}
-	return release.TagName, nil
+	return forkVersion(release.TagName)
 }
 
 // fetchPanelRelease fetches a release from GitHub. An empty tag resolves the
 // latest stable release; a non-empty tag (e.g. dev-latest) resolves that tag.
 func fetchPanelRelease(tag string) (*service.Release, error) {
-	url := "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest"
+	url := releasesAPIURL + "/latest"
 	if tag != "" {
-		url = "https://api.github.com/repos/MHSanaei/3x-ui/releases/tags/" + tag
+		url = releasesAPIURL + "/tags/" + tag
 	}
 	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
 	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)

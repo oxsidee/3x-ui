@@ -99,12 +99,12 @@ func TestConnectionLimitsBanner(t *testing.T) {
 	bs, nl := seedConnectionLimitSub(t)
 	expiry := time.Date(2030, 12, 5, 12, 0, 0, 0, time.Local)
 	setConnLimit(t, bs.Id, map[string]any{"total_gb": 10 << 30, "up": 4 << 30, "down": 2 << 30, "expiry_time": expiry.UnixMilli(), "limit_hwid": 2})
-	setConnLimit(t, nl.Id, map[string]any{"expiry_time": -10 * 86400000})
+	setConnLimit(t, nl.Id, map[string]any{"expiry_time": -10 * 86400000, "speed_limit": 50})
 
 	got := NewSubService("").ForDevice("").ConnectionLimitsBanner("s1")
 	want := "Лимиты\n" +
 		"bs: использовано 6/10 ГБ, осталось 4 ГБ, до 05.12.2030\n" +
-		"nl: 10 дн. с первого подключения"
+		"nl: 10 дн. с первого подключения, до 50 Мбит/с"
 	if got != want {
 		t.Fatalf("banner =\n%s\nwant\n%s", got, want)
 	}
@@ -191,5 +191,18 @@ func TestSubInfoCarriesConnectionLimits(t *testing.T) {
 	want := []SubPageConnection{{Remark: "bs", TotalByte: 10 << 30, UsedByte: 2 << 30, ExpiryTime: expiry, LimitHwid: 2}}
 	if !slices.Equal(info.ConnectionLimits, want) {
 		t.Fatalf("connectionLimits = %+v, want %+v", info.ConnectionLimits, want)
+	}
+}
+
+func TestSubInfoCarriesASpeedOnlyConnection(t *testing.T) {
+	bs, _ := seedConnectionLimitSub(t)
+	setConnLimit(t, bs.Id, map[string]any{"speed_limit": 20})
+	got := NewSubService("").ForDevice("").ConnectionLimitsView("s1")
+	want := []SubPageConnection{{Remark: "bs", SpeedLimit: 20}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("connectionLimits = %+v, want %+v", got, want)
+	}
+	if subPorts := subPorts(t, ""); !slices.Equal(subPorts, []string{"4801", "4802"}) {
+		t.Fatalf("a speed limit must not hide connections: %v", subPorts)
 	}
 }
