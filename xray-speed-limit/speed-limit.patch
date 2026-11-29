@@ -1,25 +1,29 @@
 diff --git a/app/dispatcher/default.go b/app/dispatcher/default.go
-index cae9735..3d60486 100644
+index cae9735..a0e1721 100644
 --- a/app/dispatcher/default.go
 +++ b/app/dispatcher/default.go
-@@ -158,6 +158,11 @@ func (d *DefaultDispatcher) getLink(ctx context.Context) (*transport.Link, *tran
+@@ -158,6 +158,13 @@ func (d *DefaultDispatcher) getLink(ctx context.Context) (*transport.Link, *tran
  		user = sessionInbound.User
  	}
  
 +	if limit := userSpeedLimit(sessionInbound); limit != nil {
-+		inboundLink.Writer = &speedWriter{bucket: &limit.up, Writer: inboundLink.Writer}
++		if uplinkCanBePaced(sessionInbound) {
++			inboundLink.Writer = &speedWriter{bucket: &limit.up, Writer: inboundLink.Writer}
++		}
 +		outboundLink.Writer = &speedWriter{bucket: &limit.down, Writer: outboundLink.Writer}
 +	}
 +
  	if user != nil && len(user.Email) > 0 {
  		p := d.policy.ForLevel(user.Level)
  		if p.Stats.UserUplink {
-@@ -194,6 +199,11 @@ func WrapLink(ctx context.Context, policyManager policy.Manager, statsManager st
+@@ -194,6 +201,13 @@ func WrapLink(ctx context.Context, policyManager policy.Manager, statsManager st
  		user = sessionInbound.User
  	}
  
 +	if limit := userSpeedLimit(sessionInbound); limit != nil {
-+		link.Reader = &speedReader{bucket: &limit.up, Reader: link.Reader}
++		if uplinkCanBePaced(sessionInbound) {
++			link.Reader = &speedReader{bucket: &limit.up, Reader: link.Reader}
++		}
 +		link.Writer = &speedWriter{bucket: &limit.down, Writer: link.Writer}
 +	}
 +
@@ -28,10 +32,10 @@ index cae9735..3d60486 100644
  	if user != nil && len(user.Email) > 0 {
 diff --git a/app/dispatcher/speedlimit.go b/app/dispatcher/speedlimit.go
 new file mode 100644
-index 0000000..de8466b
+index 0000000..75167cb
 --- /dev/null
 +++ b/app/dispatcher/speedlimit.go
-@@ -0,0 +1,177 @@
+@@ -0,0 +1,187 @@
 +package dispatcher
 +
 +import (
@@ -46,6 +50,7 @@ index 0000000..de8466b
 +	"github.com/xtls/xray-core/common"
 +	"github.com/xtls/xray-core/common/buf"
 +	"github.com/xtls/xray-core/common/session"
++	"github.com/xtls/xray-core/transport/internet/stat"
 +)
 +
 +const (
@@ -179,6 +184,15 @@ index 0000000..de8466b
 +	return u
 +}
 +
++type uplinkPacer interface {
++	UplinkCanBePaced() bool
++}
++
++func uplinkCanBePaced(inbound *session.Inbound) bool {
++	pacer, ok := stat.TryUnwrapStatsConn(inbound.Conn).(uplinkPacer)
++	return !ok || pacer.UplinkCanBePaced()
++}
++
 +type speedWriter struct {
 +	bucket *speedBucket
 +	Writer buf.Writer
@@ -211,14 +225,15 @@ index 0000000..de8466b
 +}
 diff --git a/app/dispatcher/speedlimit_test.go b/app/dispatcher/speedlimit_test.go
 new file mode 100644
-index 0000000..3a05ff2
+index 0000000..b3d9f35
 --- /dev/null
 +++ b/app/dispatcher/speedlimit_test.go
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,215 @@
 +package dispatcher
 +
 +import (
 +	"context"
++	"net"
 +	"os"
 +	"path/filepath"
 +	"testing"
@@ -398,5 +413,86 @@ index 0000000..3a05ff2
 +				t.Fatalf("download took %v", down)
 +			}
 +		})
++	}
++}
++
++type packetUploadConn struct{ net.Conn }
++
++func (packetUploadConn) UplinkCanBePaced() bool { return false }
++
++func TestWrapLinkLeavesAnUploadThatCannotBePacedAlone(t *testing.T) {
++	r, _ := testRegistry(t, `{"slow":100000}`)
++	previous := speedLimits
++	speedLimits = func() *speedRegistry { return r }
++	t.Cleanup(func() { speedLimits = previous })
++
++	inbound := &session.Inbound{Conn: packetUploadConn{}, User: &protocol.MemoryUser{Email: "slow"}}
++	ctx := session.ContextWithInbound(context.Background(), inbound)
++	link := WrapLink(ctx, policy.DefaultManager{}, nil, &transport.Link{Reader: &chunkReader{size: 50000}, Writer: &discardWriter{}})
++	start := time.Now()
++	for range 3 {
++		mb, err := link.Reader.ReadMultiBuffer()
++		if err != nil {
++			t.Fatal(err)
++		}
++		buf.ReleaseMulti(mb)
++	}
++	if up := time.Since(start); up > 200*time.Millisecond {
++		t.Fatalf("upload over a packet transport was paced: %v", up)
++	}
++	if down := elapsedWrites(t, link.Writer, 1, 50000); down < 200*time.Millisecond {
++		t.Fatalf("download was not paced: %v", down)
++	}
++}
+diff --git a/transport/internet/splithttp/connection.go b/transport/internet/splithttp/connection.go
+index 613e1f3..44cb70d 100644
+--- a/transport/internet/splithttp/connection.go
++++ b/transport/internet/splithttp/connection.go
+@@ -14,6 +14,11 @@ type splitConn struct {
+ 	onClose    func()
+ }
+ 
++func (c *splitConn) UplinkCanBePaced() bool {
++	queue, ok := c.reader.(*uploadQueue)
++	return !ok || queue.reader.Load() != nil
++}
++
+ func (c *splitConn) Write(b []byte) (int, error) {
+ 	return c.writer.Write(b)
+ }
+diff --git a/transport/internet/splithttp/uplink_pacing_test.go b/transport/internet/splithttp/uplink_pacing_test.go
+new file mode 100644
+index 0000000..cdd30b7
+--- /dev/null
++++ b/transport/internet/splithttp/uplink_pacing_test.go
+@@ -0,0 +1,30 @@
++package splithttp
++
++import (
++	"io"
++	"strings"
++	"testing"
++)
++
++func TestUplinkCanBePaced(t *testing.T) {
++	packetUp := NewUploadQueue(4)
++	if err := packetUp.Push(Packet{Payload: []byte("a"), Seq: 0}); err != nil {
++		t.Fatal(err)
++	}
++	streamUp := NewUploadQueue(4)
++	if err := streamUp.Push(Packet{Reader: &httpServerConn{Reader: strings.NewReader("a")}}); err != nil {
++		t.Fatal(err)
++	}
++	for name, tc := range map[string]struct {
++		reader io.ReadCloser
++		want   bool
++	}{
++		"packet-up":  {reader: packetUp, want: false},
++		"stream-up":  {reader: streamUp, want: true},
++		"stream-one": {reader: &httpServerConn{Reader: strings.NewReader("a")}, want: true},
++	} {
++		if got := (&splitConn{reader: tc.reader}).UplinkCanBePaced(); got != tc.want {
++			t.Errorf("%s: UplinkCanBePaced = %v, want %v", name, got, tc.want)
++		}
 +	}
 +}

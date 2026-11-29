@@ -24,6 +24,7 @@ fi
 git apply "$here/speed-limit.patch"
 
 GOOS='' GOARCH='' CC='' go test ./app/dispatcher/ -count=1
+GOOS='' GOARCH='' CC='' go test ./transport/internet/splithttp/ -run UplinkCanBePaced -count=1
 
 CGO_ENABLED=0 go build -o "$output" -trimpath -buildvcs=false -gcflags="all=-l=4" \
     -ldflags="-X github.com/xtls/xray-core/core.build=${XRAY_COMMIT:0:7}-speed -s -w -buildid=" ./main
