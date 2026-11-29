@@ -1170,6 +1170,14 @@ func (s *NodeService) withOutboundBridge(nodeID int, outboundTag string, fn func
 	fn(bridge.proxyURL)
 }
 
+func OpenNodeBridge(nodeID int, outboundTag string) (string, func(), bool) {
+	bridge := openOutboundBridge(nodeID, outboundTag)
+	if bridge == nil {
+		return "", nil, false
+	}
+	return bridge.proxyURL, bridge.close, true
+}
+
 // outboundBridge is one withOutboundBridge call's temporary inbound and leading
 // routing rule, tied to the core process it was built in.
 type outboundBridge struct {

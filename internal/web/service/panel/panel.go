@@ -384,6 +384,10 @@ func releaseUpdateSlot() {
 //go:embed fork_update.sh
 var forkUpdater []byte
 
+func ForkUpdateScript() []byte {
+	return append([]byte(nil), forkUpdater...)
+}
+
 func writePanelUpdater() (string, error) {
 	file, err := os.CreateTemp("", "3x-ui-update-*.sh")
 	if err != nil {

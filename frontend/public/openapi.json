@@ -5121,6 +5121,10 @@
       "description": "Client-side balancers for the JSON subscription: each enabled balancer is emitted as one extra config document whose members are the proxy outbounds of the selected inbounds (routing.balancers + burstObservatory). Managed in Settings → Sub Balancers."
     },
     {
+      "name": "Cascade Nodes",
+      "description": "Adds and removes the nodes of a two-hop cascade (bridge node in front of exit node) and keeps their routing and subscription balancers consistent. Requires an admin session or admin API token."
+    },
+    {
       "name": "Subscription Server",
       "description": "A separate HTTP/HTTPS server that serves proxy subscription links (standard, JSON, and Clash) to clients. The server listens on its own port (default 2096) and is configured in Settings → Subscription. Fresh panels generate random path prefixes for each format; all paths remain configurable. Every subscription endpoint sets response headers for client apps to read traffic/expiry info."
     },
@@ -16016,6 +16020,563 @@
                     "sortOrder": 1,
                     "strategy": "random",
                     "updatedAt": 1710000000000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/overview": {
+      "get": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Discovered cascade: node roles, inbound exits and configuration problems. Reads the Xray template of every enabled node.",
+        "operationId": "get_panel_api_cascade_overview",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/job": {
+      "get": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "State of the current or last node operation: steps, warnings and log.",
+        "operationId": "get_panel_api_cascade_job",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/planAdd": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Preview what adding a node would change, without changing anything.",
+        "operationId": "post_panel_api_cascade_planAdd",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "exit",
+                "templateNodeId": 3,
+                "name": "FR-1",
+                "connectionName": "France",
+                "sshAccessId": 1,
+                "address": "203.0.113.10",
+                "panelPort": 2053,
+                "bridgeNodeIds": [],
+                "extraInboundIds": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/add": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Runs as a background job; repeating it after a failure is safe.",
+        "operationId": "post_panel_api_cascade_add",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "exit",
+                "templateNodeId": 3,
+                "name": "FR-1",
+                "connectionName": "France",
+                "sshAccessId": 1,
+                "address": "203.0.113.10",
+                "panelPort": 2053,
+                "bridgeNodeIds": [],
+                "extraInboundIds": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/planRemove": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Preview what removing a node would change.",
+        "operationId": "post_panel_api_cascade_planRemove",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 3,
+                "uninstall": false,
+                "sshAccessId": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/remove": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Remove a node and everything that routes to it. Runs as a background job.",
+        "operationId": "post_panel_api_cascade_remove",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 3,
+                "uninstall": false,
+                "sshAccessId": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/fix": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Repair the problems marked as fixable: subscription balancers and the visibility of relay inbounds.",
+        "operationId": "post_panel_api_cascade_fix",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/list": {
+      "get": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "List saved SSH accesses. Passwords and private keys are never returned.",
+        "operationId": "get_panel_api_cascade_ssh_list",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/add": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Save an SSH access. The secret is encrypted with a key stored next to the database.",
+        "operationId": "post_panel_api_cascade_ssh_add",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "FR-1",
+                "host": "203.0.113.10",
+                "port": 22,
+                "username": "root",
+                "authType": "password",
+                "secret": "<password>",
+                "passphrase": ""
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/update/{id}": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Update an SSH access. An empty secret keeps the stored one.",
+        "operationId": "post_panel_api_cascade_ssh_update_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "SSH access id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "FR-1",
+                "host": "203.0.113.10",
+                "port": 22,
+                "username": "root",
+                "authType": "password",
+                "secret": "<password>",
+                "passphrase": ""
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/del/{id}": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Delete an SSH access.",
+        "operationId": "post_panel_api_cascade_ssh_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "SSH access id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/check/{id}": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Connect with the access and report the operating system and installed panel.",
+        "operationId": "post_panel_api_cascade_ssh_check_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "SSH access id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "address": "203.0.113.10"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/ssh/forgetHosts/{id}": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Forget the remembered SSH host keys of the access.",
+        "operationId": "post_panel_api_cascade_ssh_forgetHosts_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "SSH access id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
                   }
                 }
               }

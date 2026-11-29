@@ -1,0 +1,130 @@
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+
+import AddNodeWizard from '@/pages/cascade/AddNodeWizard';
+import RemoveNodeWizard from '@/pages/cascade/RemoveNodeWizard';
+import type { CascadeOverview } from '@/schemas/cascade';
+import { renderWithProviders } from './test-utils';
+
+const actions = vi.hoisted(() => ({
+  planAdd: vi.fn(async () => ({ node: 'RU-2', actions: [], warnings: [], blockers: [] })),
+  add: vi.fn(async () => true),
+  planRemove: vi.fn(async () => ({
+    node: 'RU-1',
+    actions: [],
+    warnings: [],
+    blockers: [{ code: 'mainOutbound', params: { outbound: 'inner-nl', node: 'RU-1' } }],
+  })),
+  remove: vi.fn(async () => true),
+}));
+
+vi.mock('@/api/queries/useCascade', () => ({
+  useCascadeActions: () => actions,
+  useCascadeJob: () => ({ data: null }),
+  useSshAccesses: () => ({
+    data: [
+      {
+        id: 5,
+        name: 'ru2',
+        host: '203.0.113.20',
+        port: 22,
+        username: 'root',
+        authType: 'password',
+      },
+    ],
+  }),
+}));
+
+const SLOW = { timeout: 5000 };
+
+const overview: CascadeOverview = {
+  nodes: [
+    {
+      id: 2,
+      name: 'RU-1',
+      address: '198.51.100.11',
+      role: 'bridge',
+      status: 'online',
+      enable: true,
+      outboundTag: '',
+      error: '',
+      exits: ['SP-1'],
+      bridges: [],
+    },
+  ],
+  inbounds: [
+    {
+      id: 7,
+      nodeId: 2,
+      remark: 'Spain',
+      port: 10002,
+      role: 'routed',
+      exit: 'SP-1',
+      fronted: false,
+      enable: true,
+      clients: 3,
+    },
+  ],
+  problems: [],
+};
+
+function button(name: RegExp): HTMLButtonElement {
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
+}
+
+function pick(label: RegExp, option: RegExp) {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
+  const item = Array.from(document.querySelectorAll('.ant-select-item-option')).find((node) =>
+    option.test(node.textContent ?? ''),
+  );
+  if (!item) throw new Error(`option ${option} not found`);
+  fireEvent.click(item);
+}
+
+describe('cascade wizards', () => {
+  it('sends the chosen bridge template and server when adding a node', async () => {
+    renderWithProviders(<AddNodeWizard open overview={overview} onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('radio', { name: /^Bridge/ }));
+    fireEvent.click(button(/Next$/));
+    expect(button(/Next$/).disabled).toBe(true);
+    pick(/Copy node/, /RU-1/);
+    await waitFor(() => expect(button(/Next$/).disabled).toBe(false), SLOW);
+    fireEvent.click(button(/Next$/));
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Node name/ }), {
+      target: { value: 'RU-2' },
+    });
+    pick(/SSH access/, /ru2/);
+    await waitFor(() => expect(button(/Next$/).disabled).toBe(false), SLOW);
+    fireEvent.click(button(/Next$/));
+
+    await waitFor(() => expect(actions.planAdd).toHaveBeenCalledTimes(1), SLOW);
+    await waitFor(() => expect(button(/Start$/).disabled).toBe(false), SLOW);
+    fireEvent.click(button(/Start$/));
+    await waitFor(() => expect(actions.add).toHaveBeenCalledTimes(1), SLOW);
+    expect(actions.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: 'bridge',
+        templateNodeId: 2,
+        name: 'RU-2',
+        sshAccessId: 5,
+        address: '203.0.113.20',
+        panelPort: 2053,
+      }),
+    );
+  });
+
+  it('does not let a blocked removal start', async () => {
+    renderWithProviders(<RemoveNodeWizard nodeId={2} overview={overview} onClose={() => {}} />);
+
+    fireEvent.click(button(/Next$/));
+    fireEvent.click(button(/Next$/));
+    await waitFor(() => expect(screen.getByText(/inner-nl/)).toBeTruthy(), SLOW);
+
+    const confirm = button(/Remove node$/);
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(actions.remove).not.toHaveBeenCalled();
+  });
+});

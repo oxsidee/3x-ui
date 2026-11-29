@@ -364,6 +364,50 @@ var remoteMethodsOutsideContract = map[string]string{
 	"AdvancePushedInbound":  "local fingerprint bookkeeping",
 	"ForgetPushedInbound":   "local fingerprint bookkeeping",
 	"UpdatePanel":           "replaces the node binary; node-sync is denied it on purpose (#6201)",
+	"GetXraySetting":        "admin only, see TestMasterNodeXraySettingContract",
+	"SaveXraySetting":       "admin only, see TestMasterNodeXraySettingContract",
+	"TestOutbound":          "admin only, see TestMasterNodeXraySettingContract",
+}
+
+func TestMasterNodeXraySettingContract(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("admin token reads, saves and tests the xray template", func(t *testing.T) {
+		node := startContractNode(t)
+		master := node.masterWithToken(t, model.ApiScopeAdmin)
+		setting, err := master.GetXraySetting(ctx)
+		if err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		if !strings.Contains(setting.Template, `"outbounds"`) {
+			t.Fatalf("template = %s", setting.Template)
+		}
+		next := `{"outbounds":[{"tag":"blocked","protocol":"blackhole"},{"tag":"to-fr1","protocol":"blackhole"}],"routing":{"rules":[{"type":"field","inboundTag":["in-10003-tcp"],"outboundTag":"to-fr1"}]}}`
+		if err := master.SaveXraySetting(ctx, runtime.RemoteXraySetting{Template: next, TestURL: setting.TestURL}); err != nil {
+			t.Fatalf("save: %v", err)
+		}
+		saved, err := master.GetXraySetting(ctx)
+		if err != nil {
+			t.Fatalf("read back: %v", err)
+		}
+		if !strings.Contains(saved.Template, "to-fr1") {
+			t.Fatalf("node did not keep the new outbound: %s", saved.Template)
+		}
+		if _, err := master.TestOutbound(ctx, `{"tag":"blocked","protocol":"blackhole"}`, `[]`); err != nil {
+			t.Fatalf("test outbound: %v", err)
+		}
+		if refused := node.takeRefused(); len(refused) != 0 {
+			t.Fatalf("node refused master requests: %v", refused)
+		}
+	})
+
+	t.Run("node-sync token cannot touch the template", func(t *testing.T) {
+		node := startContractNode(t)
+		master := node.masterWithToken(t, model.ApiScopeNodeSync)
+		if _, err := master.GetXraySetting(ctx); err == nil || !strings.Contains(err.Error(), "403") {
+			t.Fatalf("error = %v, want 403", err)
+		}
+	})
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic

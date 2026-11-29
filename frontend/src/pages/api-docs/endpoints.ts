@@ -2757,6 +2757,95 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'cascade',
+    title: 'Cascade Nodes',
+    description:
+      'Adds and removes the nodes of a two-hop cascade (bridge node in front of exit node) and keeps their routing and subscription balancers consistent. Requires an admin session or admin API token.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/cascade/overview',
+        summary:
+          'Discovered cascade: node roles, inbound exits and configuration problems. Reads the Xray template of every enabled node.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/cascade/job',
+        summary: 'State of the current or last node operation: steps, warnings and log.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/planAdd',
+        summary: 'Preview what adding a node would change, without changing anything.',
+        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/add',
+        summary:
+          'Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Runs as a background job; repeating it after a failure is safe.',
+        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/planRemove',
+        summary: 'Preview what removing a node would change.',
+        body: '{"nodeId":3,"uninstall":false,"sshAccessId":0}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/remove',
+        summary: 'Remove a node and everything that routes to it. Runs as a background job.',
+        body: '{"nodeId":3,"uninstall":false,"sshAccessId":0}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/fix',
+        summary:
+          'Repair the problems marked as fixable: subscription balancers and the visibility of relay inbounds.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/cascade/ssh/list',
+        summary: 'List saved SSH accesses. Passwords and private keys are never returned.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/ssh/add',
+        summary:
+          'Save an SSH access. The secret is encrypted with a key stored next to the database.',
+        body: '{"name":"FR-1","host":"203.0.113.10","port":22,"username":"root","authType":"password","secret":"<password>","passphrase":""}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/ssh/update/:id',
+        summary: 'Update an SSH access. An empty secret keeps the stored one.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'SSH access id.' }],
+        body: '{"name":"FR-1","host":"203.0.113.10","port":22,"username":"root","authType":"password","secret":"<password>","passphrase":""}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/ssh/del/:id',
+        summary: 'Delete an SSH access.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'SSH access id.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/ssh/check/:id',
+        summary: 'Connect with the access and report the operating system and installed panel.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'SSH access id.' }],
+        body: '{"address":"203.0.113.10"}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/ssh/forgetHosts/:id',
+        summary: 'Forget the remembered SSH host keys of the access.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'SSH access id.' }],
+      },
+    ],
+  },
+
+  {
     id: 'subscription',
     title: 'Subscription Server',
     description:

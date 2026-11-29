@@ -19,6 +19,11 @@ export const keys = {
     root: () => ['sub-balancers'] as const,
     list: () => ['sub-balancers', 'list'] as const,
   },
+  cascade: {
+    overview: () => ['cascade', 'overview'] as const,
+    job: () => ['cascade', 'job'] as const,
+    ssh: () => ['cascade', 'ssh'] as const,
+  },
   settings: {
     root: () => ['settings'] as const,
     all: () => ['settings', 'all'] as const,

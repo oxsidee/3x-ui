@@ -7,6 +7,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service/cascade"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
 )
 
@@ -35,7 +36,7 @@ func NewPanelAutoUpdateJob() *PanelAutoUpdateJob {
 }
 
 func (j *PanelAutoUpdateJob) Run() {
-	if !j.eligible() {
+	if !j.eligible() || cascade.Jobs.Running() {
 		return
 	}
 	enabled, err := j.settingService.GetPanelAutoUpdate()

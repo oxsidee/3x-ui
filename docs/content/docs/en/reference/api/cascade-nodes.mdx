@@ -1,0 +1,104 @@
+---
+title: Cascade Nodes
+description: Adds and removes the nodes of a two-hop cascade (bridge node in
+  front of exit node) and keeps their routing and subscription balancers
+  consistent. Requires an admin session or admin API token.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: 'Discovered cascade: node roles, inbound exits and configuration
+        problems. Reads the Xray template of every enabled node.'
+      url: '#discovered-cascade-node-roles-inbound-exits-and-configuration-problems-reads-the-xray-template-of-every-enabled-node'
+    - depth: 2
+      title: 'State of the current or last node operation: steps, warnings and log.'
+      url: '#state-of-the-current-or-last-node-operation-steps-warnings-and-log'
+    - depth: 2
+      title: Preview what adding a node would change, without changing anything.
+      url: '#preview-what-adding-a-node-would-change-without-changing-anything'
+    - depth: 2
+      title: Install the panel on a server over SSH and join it to the cascade as a
+        copy of the template node. Runs as a background job; repeating it after
+        a failure is safe.
+      url: '#install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-runs-as-a-background-job-repeating-it-after-a-failure-is-safe'
+    - depth: 2
+      title: Preview what removing a node would change.
+      url: '#preview-what-removing-a-node-would-change'
+    - depth: 2
+      title: Remove a node and everything that routes to it. Runs as a background job.
+      url: '#remove-a-node-and-everything-that-routes-to-it-runs-as-a-background-job'
+    - depth: 2
+      title: 'Repair the problems marked as fixable: subscription balancers and the
+        visibility of relay inbounds.'
+      url: '#repair-the-problems-marked-as-fixable-subscription-balancers-and-the-visibility-of-relay-inbounds'
+    - depth: 2
+      title: List saved SSH accesses. Passwords and private keys are never returned.
+      url: '#list-saved-ssh-accesses-passwords-and-private-keys-are-never-returned'
+    - depth: 2
+      title: Save an SSH access. The secret is encrypted with a key stored next to the
+        database.
+      url: '#save-an-ssh-access-the-secret-is-encrypted-with-a-key-stored-next-to-the-database'
+    - depth: 2
+      title: Update an SSH access. An empty secret keeps the stored one.
+      url: '#update-an-ssh-access-an-empty-secret-keeps-the-stored-one'
+    - depth: 2
+      title: Delete an SSH access.
+      url: '#delete-an-ssh-access'
+    - depth: 2
+      title: Connect with the access and report the operating system and installed
+        panel.
+      url: '#connect-with-the-access-and-report-the-operating-system-and-installed-panel'
+    - depth: 2
+      title: Forget the remembered SSH host keys of the access.
+      url: '#forget-the-remembered-ssh-host-keys-of-the-access'
+  structuredData:
+    headings:
+      - content: 'Discovered cascade: node roles, inbound exits and configuration
+          problems. Reads the Xray template of every enabled node.'
+        id: discovered-cascade-node-roles-inbound-exits-and-configuration-problems-reads-the-xray-template-of-every-enabled-node
+      - content: 'State of the current or last node operation: steps, warnings and log.'
+        id: state-of-the-current-or-last-node-operation-steps-warnings-and-log
+      - content: Preview what adding a node would change, without changing anything.
+        id: preview-what-adding-a-node-would-change-without-changing-anything
+      - content: Install the panel on a server over SSH and join it to the cascade as a
+          copy of the template node. Runs as a background job; repeating it
+          after a failure is safe.
+        id: install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-runs-as-a-background-job-repeating-it-after-a-failure-is-safe
+      - content: Preview what removing a node would change.
+        id: preview-what-removing-a-node-would-change
+      - content: Remove a node and everything that routes to it. Runs as a background
+          job.
+        id: remove-a-node-and-everything-that-routes-to-it-runs-as-a-background-job
+      - content: 'Repair the problems marked as fixable: subscription balancers and the
+          visibility of relay inbounds.'
+        id: repair-the-problems-marked-as-fixable-subscription-balancers-and-the-visibility-of-relay-inbounds
+      - content: List saved SSH accesses. Passwords and private keys are never returned.
+        id: list-saved-ssh-accesses-passwords-and-private-keys-are-never-returned
+      - content: Save an SSH access. The secret is encrypted with a key stored next to
+          the database.
+        id: save-an-ssh-access-the-secret-is-encrypted-with-a-key-stored-next-to-the-database
+      - content: Update an SSH access. An empty secret keeps the stored one.
+        id: update-an-ssh-access-an-empty-secret-keeps-the-stored-one
+      - content: Delete an SSH access.
+        id: delete-an-ssh-access
+      - content: Connect with the access and report the operating system and installed
+          panel.
+        id: connect-with-the-access-and-report-the-operating-system-and-installed-panel
+      - content: Forget the remembered SSH host keys of the access.
+        id: forget-the-remembered-ssh-host-keys-of-the-access
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/cascade/overview","method":"get"},{"path":"/panel/api/cascade/job","method":"get"},{"path":"/panel/api/cascade/planAdd","method":"post"},{"path":"/panel/api/cascade/add","method":"post"},{"path":"/panel/api/cascade/planRemove","method":"post"},{"path":"/panel/api/cascade/remove","method":"post"},{"path":"/panel/api/cascade/fix","method":"post"},{"path":"/panel/api/cascade/ssh/list","method":"get"},{"path":"/panel/api/cascade/ssh/add","method":"post"},{"path":"/panel/api/cascade/ssh/update/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/del/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/check/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/forgetHosts/{id}","method":"post"}]} showTitle />
+    </>
+  );
+}

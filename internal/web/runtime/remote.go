@@ -211,6 +211,10 @@ func (r *Remote) baseURL() (string, error) {
 }
 
 func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelope, error) {
+	return r.doWithin(ctx, remoteHTTPTimeout, method, path, body)
+}
+
+func (r *Remote) doWithin(ctx context.Context, timeout time.Duration, method, path string, body any) (*envelope, error) {
 	// mtls nodes authenticate via the client certificate, so a bearer token is
 	// optional for them; every other mode still requires one.
 	if r.node.ApiToken == "" && r.node.TlsVerifyMode != "mtls" {
@@ -258,7 +262,7 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		reqBody = bytes.NewReader(bodyBytes)
 	}
 
-	cctx, cancel := context.WithTimeout(netsafe.ContextWithAllowPrivate(ctx, r.node.AllowPrivateAddress), remoteHTTPTimeout)
+	cctx, cancel := context.WithTimeout(netsafe.ContextWithAllowPrivate(ctx, r.node.AllowPrivateAddress), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(cctx, method, target, reqBody)
 	if err != nil {
@@ -286,6 +290,11 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 	client, err := r.httpClient()
 	if err != nil {
 		return nil, err
+	}
+	if client.Timeout > 0 && timeout > client.Timeout {
+		patient := *client
+		patient.Timeout = timeout
+		client = &patient
 	}
 	resp, err := client.Do(req)
 	if err != nil {
