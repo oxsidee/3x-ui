@@ -202,3 +202,49 @@ exit 0
 		t.Fatalf("state = %s", got)
 	}
 }
+
+func TestForkUpdateWorksOutsideTmpByDefault(t *testing.T) {
+	e := newUpdateEnv(t, healthySystemctl)
+	real, err := exec.LookPath("mktemp")
+	if err != nil {
+		t.Skip("mktemp is not available")
+	}
+	asked := filepath.Join(e.bin, "asked")
+	put(t, filepath.Join(e.bin, "mktemp"), "#!/bin/sh\necho \"$*\" >> '"+asked+"'\nexec '"+real+"' \"$@\"\n")
+	t.Setenv("TMPDIR", "")
+	if out, err := e.run(t); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	data, err := os.ReadFile(asked)
+	if err != nil || !strings.HasPrefix(string(data), "-d /var/tmp/x-ui-update.") {
+		t.Fatalf("work folder = %q, %v", data, err)
+	}
+}
+
+func TestForkUpdateStopsBeforeTouchingAnythingWhenDiskIsFull(t *testing.T) {
+	e := newUpdateEnv(t, healthySystemctl)
+	put(t, filepath.Join(e.bin, "df"), "#!/bin/sh\necho 'Filesystem 1024-blocks Used Available Capacity Mounted'\necho 'disk 100 99 1 99% /'\n")
+	out, err := e.run(t)
+	if err == nil || !strings.Contains(out, "not enough free space") {
+		t.Fatalf("err = %v\n%s", err, out)
+	}
+	if strings.Contains(out, "installing") {
+		t.Fatalf("the update went on to replace files:\n%s", out)
+	}
+	e.expect(t, "x-ui", "old-panel")
+	e.expect(t, "bin/xray-linux-"+e.arch, "old-xray")
+	if got := e.state(t); got != updateStateFailed {
+		t.Fatalf("state = %s", got)
+	}
+}
+
+func TestForkUpdateRefusesAContainerStartedByAnOldImage(t *testing.T) {
+	e := newUpdateEnv(t, healthySystemctl)
+	t.Setenv("XUI_IN_DOCKER", "true")
+	t.Setenv("XUI_DOCKER_UPDATER", "")
+	out, err := e.run(t)
+	if err == nil || !strings.Contains(out, "pull the new image once") {
+		t.Fatalf("err = %v\n%s", err, out)
+	}
+	e.expect(t, "x-ui", "old-panel")
+}

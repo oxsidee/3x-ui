@@ -104,6 +104,10 @@ const (
 	updateHardCeiling = 2 * time.Hour
 )
 
+func CanSelfUpdate() bool {
+	return os.Getenv("XUI_IN_DOCKER") != "true" || os.Getenv("XUI_DOCKER_UPDATER") == "1"
+}
+
 func (s *PanelService) RestartPanel(delay time.Duration) error {
 	go func() {
 		time.Sleep(delay)
@@ -229,8 +233,8 @@ func (s *PanelService) startUpdate(useDev bool) (int64, error) {
 		return 0, fmt.Errorf("panel web update is supported only on Linux installations")
 	}
 
-	if os.Getenv("XUI_IN_DOCKER") == "true" {
-		return 0, fmt.Errorf("in Docker the panel is updated by pulling a new image")
+	if !CanSelfUpdate() {
+		return 0, fmt.Errorf("pull the new image once to enable updates from the panel")
 	}
 
 	bash, err := exec.LookPath("bash")
@@ -288,6 +292,7 @@ func (s *PanelService) startUpdate(useDev bool) (int64, error) {
 
 	cmd := exec.CommandContext(context.Background(), bash, "-lc", updateScript)
 	cmd.Env = append(os.Environ(),
+		"XUI_PANEL_PID="+strconv.Itoa(os.Getpid()),
 		"XUI_MAIN_FOLDER="+mainFolder,
 		"XUI_SERVICE="+serviceFolder,
 		"XUI_UPDATE_TAG="+updateTag,

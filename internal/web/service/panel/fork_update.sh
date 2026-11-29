@@ -25,6 +25,18 @@ fail() {
     exit 1
 }
 
+available_kb() {
+    df -Pk "$1" | awk 'NR == 2 { print $4 }'
+}
+
+filesystem_of() {
+    df -Pk "$1" | awk 'NR == 2 { print $1 }'
+}
+
+require_space() {
+    [[ "$(available_kb "$1")" -ge "$2" ]] || fail "not enough free space in $1: need $(($2 / 1024)) MB"
+}
+
 restore() {
     echo "x-ui update: restoring the previous version" >&2
     local file
@@ -48,6 +60,9 @@ finish() {
     if [[ -n "$work" && -d "$work" ]]; then
         rm -rf -- "${work:?}"
     fi
+    if [[ "$stage" == "handed-over" && $code -eq 0 ]]; then
+        return
+    fi
     if [[ $code -eq 0 ]]; then
         write_status success 0
     else
@@ -57,6 +72,10 @@ finish() {
 trap finish EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
+
+if [[ "${XUI_IN_DOCKER:-}" == "true" && "${XUI_DOCKER_UPDATER:-}" != "1" ]]; then
+    fail "in Docker pull the new image once, then update from the panel"
+fi
 
 case "$(uname -m)" in
     x86_64 | amd64) arch=amd64 ;;
@@ -88,11 +107,34 @@ if [[ -z "$tag" ]]; then
     [[ "$tag" == isc-* ]] || fail "no fork release found at $repo_url"
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/x-ui-update.XXXXXX")
+docker_mode="${XUI_DOCKER_UPDATER:-}"
+store="${XUI_DB_FOLDER:-/etc/x-ui}/release"
+if [[ "$docker_mode" == "1" ]]; then
+    [[ "${XUI_PANEL_PID:-}" =~ ^[0-9]+$ ]] || fail "in Docker the update is started from the panel"
+    mkdir -p "$store"
+    work=$(mktemp -d "$store/download.XXXXXX")
+else
+    work=$(mktemp -d "${TMPDIR:-/var/tmp}/x-ui-update.XXXXXX")
+fi
 asset="x-ui-linux-$arch.tar.gz"
 curl -fsSL --retry 3 --connect-timeout 15 -o "$work/$asset" "$repo_url/releases/download/$tag/$asset" || fail "cannot download $asset of $tag"
 curl -fsSL --retry 3 --connect-timeout 15 -o "$work/$asset.sha256" "$repo_url/releases/download/$tag/$asset.sha256" || fail "cannot download the checksum of $tag"
 (cd "$work" && sha256sum -c "$asset.sha256" > /dev/null 2>&1) || fail "checksum mismatch for $asset"
+current_kb=0
+for file in x-ui "bin/xray-linux-$arch" "bin/mtg-linux-$arch"; do
+    if [[ -e "$main_folder/$file" ]]; then
+        current_kb=$((current_kb + $(du -k "$main_folder/$file" | awk '{ print $1 }')))
+    fi
+done
+unpacked_kb=$(($(gzip -dc "$work/$asset" | wc -c) / 1024))
+work_need=$((unpacked_kb + current_kb + 51200))
+main_need=$((current_kb + 51200))
+if [[ "$(filesystem_of "$work")" == "$(filesystem_of "$main_folder")" ]]; then
+    work_need=$((work_need + main_need))
+fi
+require_space "$work" "$work_need"
+require_space "$main_folder" "$main_need"
+
 tar -xzf "$work/$asset" -C "$work"
 new="$work/x-ui"
 
@@ -105,6 +147,23 @@ replaced=(x-ui x-ui.sh "bin/xray-linux-$arch")
 for optional in "bin/xray-speed-limit" "bin/mtg-linux-$arch"; do
     [[ -e "$new/$optional" ]] && replaced+=("$optional")
 done
+
+if [[ "$docker_mode" == "1" ]]; then
+    mkdir -p "$work/pending/bin"
+    for file in "${replaced[@]}"; do
+        mv "$new/$file" "$work/pending/$file"
+    done
+    "$work/pending/x-ui" -v > "$work/pending/VERSION"
+    echo "$run_id" > "$work/pending/RUN_ID"
+    if [[ -d "$store/pending" ]]; then
+        rm -rf -- "${store:?}/pending"
+    fi
+    mv "$work/pending" "$store/pending"
+    stage="handed-over"
+    kill -TERM "$XUI_PANEL_PID"
+    echo "x-ui update: $tag staged, restarting the panel"
+    exit 0
+fi
 
 mkdir -p "$work/backup/bin" "$main_folder/bin"
 for file in "${replaced[@]}"; do

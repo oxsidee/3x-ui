@@ -36,7 +36,6 @@ RUN ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
 # Stage: Final Image of 3x-ui
 # ========================================================
 FROM alpine
-LABEL org.opencontainers.image.source="https://github.com/oxsidee/3x-ui"
 ENV TZ=Asia/Tehran
 WORKDIR /app
 
@@ -50,6 +49,7 @@ RUN apk add --no-cache --update \
 
 COPY --from=builder /app/build/ /app/
 COPY --from=builder /app/DockerEntrypoint.sh /app/
+COPY --from=builder /app/docker-run.sh /app/
 COPY --from=builder /app/x-ui.sh /usr/bin/x-ui
 COPY --from=builder /app/internal/web/translation /app/internal/web/translation
 
@@ -63,6 +63,7 @@ RUN rm -f /etc/fail2ban/jail.d/alpine-ssh.conf \
 
 RUN chmod +x \
   /app/DockerEntrypoint.sh \
+  /app/docker-run.sh \
   /app/x-ui \
   /usr/bin/x-ui
 

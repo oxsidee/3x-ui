@@ -1,7 +1,6 @@
 package job
 
 import (
-	"os"
 	"runtime"
 	"time"
 
@@ -29,7 +28,7 @@ func NewPanelAutoUpdateJob() *PanelAutoUpdateJob {
 	return &PanelAutoUpdateJob{
 		updater: &panel.PanelService{},
 		eligible: func() bool {
-			return runtime.GOOS == "linux" && config.IsForkRelease() && os.Getenv("XUI_IN_DOCKER") != "true"
+			return runtime.GOOS == "linux" && config.IsForkRelease() && panel.CanSelfUpdate()
 		},
 		now: time.Now,
 	}

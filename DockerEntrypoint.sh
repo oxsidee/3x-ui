@@ -79,4 +79,4 @@ if [ -f /root/.acme.sh/acme.sh ]; then
 fi
 
 # Run x-ui
-exec /app/x-ui
+exec /app/docker-run.sh
