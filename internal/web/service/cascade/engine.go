@@ -147,7 +147,7 @@ func (e *Engine) waitSynced(ctx context.Context, nodeIDs []int) error {
 }
 
 func (e *Engine) LoadRoutingSnapshot(ctx context.Context) (*Snapshot, error) {
-	nodes, err := e.Nodes.GetAll()
+	nodes, err := e.Nodes.ListOperational()
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +364,7 @@ func outboundTagFor(exit string) string {
 }
 
 func (e *Engine) findNode(name string) (*model.Node, error) {
-	nodes, err := e.Nodes.GetAll()
+	nodes, err := e.Nodes.ListOperational()
 	if err != nil {
 		return nil, err
 	}

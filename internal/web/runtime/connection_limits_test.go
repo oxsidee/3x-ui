@@ -162,3 +162,25 @@ func TestRemoteSendsConnectionEmailsToNode(t *testing.T) {
 		t.Fatalf("snapshot was not translated: %v", snap.OnlineEmails)
 	}
 }
+
+func TestRemoteTranslatesCompactConnectionSnapshot(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/panel/api/inbounds/trafficSnapshot" {
+			t.Errorf("unexpected snapshot endpoint %s", r.URL.Path)
+		}
+		_, _ = io.WriteString(w, `{"success":true,"obj":{"version":1,"revision":"one","structure":{"inbounds":[],"attachments":[]},"clients":[],"inboundTraffic":[],"onlineEmails":["Ivan~edge"]}}`)
+	}))
+	t.Cleanup(srv.Close)
+	SetConnectionLimitResolver(stubConnectionLimits{})
+	t.Cleanup(func() { SetConnectionLimitResolver(nil) })
+	remote := NewRemote(nodeForPlainServer(t, srv, "verify", "token"), nil)
+	remote.recordCaps(http.Header{"X-3x-Node-Caps": []string{"traffic-snapshot-v1"}})
+
+	snap, err := remote.FetchTrafficSnapshot(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(snap.OnlineEmails, []string{"translated"}) {
+		t.Fatalf("compact snapshot was not translated: %v", snap.OnlineEmails)
+	}
+}

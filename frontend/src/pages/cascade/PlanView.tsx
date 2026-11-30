@@ -1,10 +1,11 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Alert, Spin } from 'antd';
 
 import type { CascadeNote, CascadePlan } from '@/schemas/cascade';
 
 export function noteText(
-  t: (key: string, params?: Record<string, string>) => string,
+  t: TFunction,
   group: 'actions' | 'notes' | 'problems',
   note: { code: string; params?: Record<string, string> | null },
 ): string {
@@ -38,7 +39,7 @@ export default function PlanView({
   const { t } = useTranslation();
   if (loading || !plan) {
     return (
-      <Spin spinning={loading}>
+      <Spin spinning={loading} aria-live="off">
         <div style={{ minHeight: 200 }} />
       </Spin>
     );

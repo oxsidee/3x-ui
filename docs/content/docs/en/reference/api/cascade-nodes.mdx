@@ -49,12 +49,13 @@ _openapi:
       title: List saved SSH accesses. Passwords and private keys are never returned.
       url: '#list-saved-ssh-accesses-passwords-and-private-keys-are-never-returned'
     - depth: 2
-      title: Save an SSH access. The secret is encrypted with a key stored next to the
-        database.
-      url: '#save-an-ssh-access-the-secret-is-encrypted-with-a-key-stored-next-to-the-database'
+      title: Save an SSH access. The SSH secret and optional sudo password are
+        encrypted.
+      url: '#save-an-ssh-access-the-ssh-secret-and-optional-sudo-password-are-encrypted'
     - depth: 2
-      title: Update an SSH access. An empty secret keeps the stored one.
-      url: '#update-an-ssh-access-an-empty-secret-keeps-the-stored-one'
+      title: Update an SSH access. Empty secrets retain their stored values. Set
+        clearSudoPassword to remove the sudo password.
+      url: '#update-an-ssh-access-empty-secrets-retain-their-stored-values-set-clearsudopassword-to-remove-the-sudo-password'
     - depth: 2
       title: Delete an SSH access.
       url: '#delete-an-ssh-access'
@@ -97,11 +98,12 @@ _openapi:
         id: repair-the-problems-marked-as-fixable-subscription-balancers-and-the-visibility-of-relay-inbounds
       - content: List saved SSH accesses. Passwords and private keys are never returned.
         id: list-saved-ssh-accesses-passwords-and-private-keys-are-never-returned
-      - content: Save an SSH access. The secret is encrypted with a key stored next to
-          the database.
-        id: save-an-ssh-access-the-secret-is-encrypted-with-a-key-stored-next-to-the-database
-      - content: Update an SSH access. An empty secret keeps the stored one.
-        id: update-an-ssh-access-an-empty-secret-keeps-the-stored-one
+      - content: Save an SSH access. The SSH secret and optional sudo password are
+          encrypted.
+        id: save-an-ssh-access-the-ssh-secret-and-optional-sudo-password-are-encrypted
+      - content: Update an SSH access. Empty secrets retain their stored values. Set
+          clearSudoPassword to remove the sudo password.
+        id: update-an-ssh-access-empty-secrets-retain-their-stored-values-set-clearsudopassword-to-remove-the-sudo-password
       - content: Delete an SSH access.
         id: delete-an-ssh-access
       - content: Connect with the access and report the operating system and installed

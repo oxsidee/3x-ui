@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Col, Form, Input, InputNumber, Modal, Radio, Row, message } from 'antd';
+import { Checkbox, Col, Form, Input, InputNumber, Modal, Radio, Row, message } from 'antd';
 
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { useCascadeActions } from '@/api/queries/useCascade';
@@ -23,6 +23,8 @@ const EMPTY: SshAccessInput = {
   authType: 'password',
   secret: '',
   passphrase: '',
+  sudoPassword: '',
+  clearSudoPassword: false,
 };
 
 function initialValues(
@@ -52,6 +54,7 @@ export default function SshAccessModal({
   const [messageApi, messageContextHolder] = message.useMessage();
   const methods = useForm<SshAccessInput>({ defaultValues: initialValues(access, defaults) });
   const authType = useWatch({ control: methods.control, name: 'authType' });
+  const clearingSudoPassword = useWatch({ control: methods.control, name: 'clearSudoPassword' });
   const keepsSecret = access !== null && access.authType === authType;
 
   const defaultName = defaults?.name;
@@ -146,6 +149,25 @@ export default function SshAccessModal({
                 <Input.Password autoComplete="new-password" />
               </FormField>
             </>
+          )}
+          <FormField name="sudoPassword" label={t('pages.sshAccess.sudoPassword')}>
+            <Input.Password
+              autoComplete="new-password"
+              disabled={clearingSudoPassword}
+              placeholder={t(access ? 'pages.sshAccess.unchanged' : 'pages.sshAccess.optional')}
+            />
+          </FormField>
+          {access && (
+            <Checkbox
+              checked={clearingSudoPassword}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                if (checked) methods.setValue('sudoPassword', '');
+                methods.setValue('clearSudoPassword', checked);
+              }}
+            >
+              {t('pages.sshAccess.clearSudoPassword')}
+            </Checkbox>
           )}
         </Form>
       </FormProvider>

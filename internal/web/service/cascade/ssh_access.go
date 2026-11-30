@@ -17,18 +17,21 @@ const (
 	AuthPassword = "password"
 	AuthKey      = "key"
 
-	secretFieldSecret     = "secret"
-	secretFieldPassphrase = "passphrase"
+	secretFieldSecret       = "secret"
+	secretFieldPassphrase   = "passphrase"
+	secretFieldSudoPassword = "sudoPassword"
 )
 
 type SshAccessInput struct {
-	Name       string `json:"name" form:"name"`
-	Host       string `json:"host" form:"host"`
-	Port       int    `json:"port" form:"port"`
-	Username   string `json:"username" form:"username"`
-	AuthType   string `json:"authType" form:"authType"`
-	Secret     string `json:"secret" form:"secret"`
-	Passphrase string `json:"passphrase" form:"passphrase"`
+	Name              string `json:"name" form:"name"`
+	Host              string `json:"host" form:"host"`
+	Port              int    `json:"port" form:"port"`
+	Username          string `json:"username" form:"username"`
+	AuthType          string `json:"authType" form:"authType"`
+	Secret            string `json:"secret" form:"secret"`
+	Passphrase        string `json:"passphrase" form:"passphrase"`
+	SudoPassword      string `json:"sudoPassword" form:"sudoPassword"`
+	ClearSudoPassword bool   `json:"clearSudoPassword" form:"clearSudoPassword"`
 }
 
 type SshAccessService struct{}
@@ -72,6 +75,12 @@ func (in *SshAccessInput) normalize() error {
 	}
 	if in.Port < 1 || in.Port > 65535 {
 		return common.NewError("SSH port must be 1-65535")
+	}
+	if strings.ContainsAny(in.SudoPassword, "\r\n\x00") {
+		return common.NewError("sudo password must be a single line")
+	}
+	if in.ClearSudoPassword && in.SudoPassword != "" {
+		return common.NewError("choose whether to replace or clear the sudo password")
 	}
 	if in.AuthType != AuthKey {
 		in.AuthType = AuthPassword
@@ -117,6 +126,16 @@ func (s *SshAccessService) apply(row *model.SshAccess, in *SshAccessInput) error
 	row.AuthType = in.AuthType
 	if in.AuthType == AuthPassword {
 		row.Passphrase = ""
+	}
+	switch {
+	case in.ClearSudoPassword:
+		row.SudoPassword = ""
+	case in.SudoPassword != "":
+		password, err := sealSecret(in.SudoPassword, secretFieldSudoPassword)
+		if err != nil {
+			return err
+		}
+		row.SudoPassword = password
 	}
 	if in.Secret == "" {
 		return nil
@@ -239,15 +258,20 @@ func (s *SshAccessService) Target(id int, address string) (*SshTarget, error) {
 	if err != nil {
 		return nil, err
 	}
+	sudoPassword, err := openSecret(row.SudoPassword, secretFieldSudoPassword)
+	if err != nil {
+		return nil, err
+	}
 	return &SshTarget{
-		AccessID:   row.Id,
-		Host:       host,
-		Port:       row.Port,
-		Username:   row.Username,
-		AuthType:   row.AuthType,
-		Secret:     secret,
-		Passphrase: passphrase,
-		KnownHosts: row.KnownHosts,
-		Remember:   s.rememberHost,
+		AccessID:     row.Id,
+		Host:         host,
+		Port:         row.Port,
+		Username:     row.Username,
+		AuthType:     row.AuthType,
+		Secret:       secret,
+		Passphrase:   passphrase,
+		SudoPassword: sudoPassword,
+		KnownHosts:   row.KnownHosts,
+		Remember:     s.rememberHost,
 	}, nil
 }

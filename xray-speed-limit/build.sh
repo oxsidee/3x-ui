@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-XRAY_TAG=v26.10.21
-XRAY_COMMIT=1b1647cd9ddf0abc34b981d4611fc03bcac1ca74
+XRAY_TAG=v26.11.9
+XRAY_COMMIT=676eaf66f8f05d4d558ee7a74b4736623d3feeb9
 
 if [[ $# -ne 1 ]]; then
     echo "usage: $0 <output-binary>" >&2

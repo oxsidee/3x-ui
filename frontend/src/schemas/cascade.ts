@@ -107,6 +107,8 @@ export const SshAccessFormSchema = z.object({
   authType: z.enum(['password', 'key']),
   secret: z.string(),
   passphrase: z.string(),
+  sudoPassword: z.string().optional(),
+  clearSudoPassword: z.boolean().optional(),
 });
 export type SshAccessInput = z.infer<typeof SshAccessFormSchema>;
 

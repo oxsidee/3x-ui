@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 import AddNodeWizard from '@/pages/cascade/AddNodeWizard';
 import RemoveNodeWizard from '@/pages/cascade/RemoveNodeWizard';
@@ -34,8 +34,6 @@ vi.mock('@/api/queries/useCascade', () => ({
     ],
   }),
 }));
-
-const SLOW = { timeout: 5000 };
 
 const overview: CascadeOverview = {
   nodes: [
@@ -82,45 +80,55 @@ function pick(label: RegExp, option: RegExp) {
 }
 
 describe('cascade wizards', () => {
-  it('sends the chosen bridge template and server when adding a node', async () => {
-    renderWithProviders(<AddNodeWizard open overview={overview} onClose={() => {}} />);
+  it(
+    'sends the chosen bridge template and server when adding a node',
+    { timeout: 10_000 },
+    async () => {
+      renderWithProviders(<AddNodeWizard open overview={overview} onClose={() => {}} />);
 
-    fireEvent.click(screen.getByRole('radio', { name: /^Bridge/ }));
-    fireEvent.click(button(/Next$/));
-    expect(button(/Next$/).disabled).toBe(true);
-    pick(/Copy node/, /RU-1/);
-    await waitFor(() => expect(button(/Next$/).disabled).toBe(false), SLOW);
-    fireEvent.click(button(/Next$/));
+      fireEvent.click(screen.getByRole('radio', { name: /^Bridge/ }));
+      fireEvent.click(button(/Next$/));
+      expect(button(/Next$/).disabled).toBe(true);
+      pick(/Copy node/, /RU-1/);
+      expect(button(/Next$/).disabled).toBe(false);
+      fireEvent.click(button(/Next$/));
 
-    fireEvent.change(screen.getByRole('textbox', { name: /Node name/ }), {
-      target: { value: 'RU-2' },
-    });
-    pick(/SSH access/, /ru2/);
-    await waitFor(() => expect(button(/Next$/).disabled).toBe(false), SLOW);
-    fireEvent.click(button(/Next$/));
+      fireEvent.change(screen.getByRole('textbox', { name: /Node name/ }), {
+        target: { value: 'RU-2' },
+      });
+      pick(/SSH access/, /ru2/);
+      expect(button(/Next$/).disabled).toBe(false);
+      await act(async () => {
+        fireEvent.click(button(/Next$/));
+      });
 
-    await waitFor(() => expect(actions.planAdd).toHaveBeenCalledTimes(1), SLOW);
-    await waitFor(() => expect(button(/Start$/).disabled).toBe(false), SLOW);
-    fireEvent.click(button(/Start$/));
-    await waitFor(() => expect(actions.add).toHaveBeenCalledTimes(1), SLOW);
-    expect(actions.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        role: 'bridge',
-        templateNodeId: 2,
-        name: 'RU-2',
-        sshAccessId: 5,
-        address: '203.0.113.20',
-        panelPort: 2053,
-      }),
-    );
-  });
+      expect(actions.planAdd).toHaveBeenCalledTimes(1);
+      expect(button(/Start$/).disabled).toBe(false);
+      await act(async () => {
+        fireEvent.click(button(/Start$/));
+      });
+      expect(actions.add).toHaveBeenCalledTimes(1);
+      expect(actions.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          role: 'bridge',
+          templateNodeId: 2,
+          name: 'RU-2',
+          sshAccessId: 5,
+          address: '203.0.113.20',
+          panelPort: 2053,
+        }),
+      );
+    },
+  );
 
   it('does not let a blocked removal start', async () => {
     renderWithProviders(<RemoveNodeWizard nodeId={2} overview={overview} onClose={() => {}} />);
 
     fireEvent.click(button(/Next$/));
-    fireEvent.click(button(/Next$/));
-    await waitFor(() => expect(screen.getByText(/inner-nl/)).toBeTruthy(), SLOW);
+    await act(async () => {
+      fireEvent.click(button(/Next$/));
+    });
+    expect(screen.getByText(/inner-nl/)).toBeTruthy();
 
     const confirm = button(/Remove node$/);
     expect(confirm.disabled).toBe(true);

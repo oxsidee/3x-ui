@@ -19,9 +19,9 @@ afterEach(() => {
 
 describe('IScreation panel theme', () => {
   it('forces the brand palette and gives the stored light mode back when switched off', () => {
+    localStorage.setItem('theme-mode', 'light');
     const { result } = renderHook(() => useTheme(), { wrapper: ThemeProvider });
     expect(document.documentElement.dataset.uiTheme).toBe('iscreation');
-    act(() => result.current.toggleTheme());
     expect(result.current.isDark).toBe(true);
     expect(result.current.antdThemeConfig.token?.colorPrimary).toBe('#FF3B3B');
     expect(result.current.antdThemeConfig.components?.Button?.primaryColor).toBe('#0A0A0A');

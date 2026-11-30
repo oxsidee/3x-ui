@@ -24,15 +24,16 @@ const sshDialTimeout = 20 * time.Second
 var errHostKeyChanged = errors.New("the server host key differs from the remembered one: if the server was reinstalled, reset known hosts in this SSH access")
 
 type SshTarget struct {
-	AccessID   int
-	Host       string
-	Port       int
-	Username   string
-	AuthType   string
-	Secret     string
-	Passphrase string
-	KnownHosts map[string]string
-	Remember   func(accessID int, address, fingerprint string) error
+	AccessID     int
+	Host         string
+	Port         int
+	Username     string
+	AuthType     string
+	Secret       string
+	Passphrase   string
+	SudoPassword string
+	KnownHosts   map[string]string
+	Remember     func(accessID int, address, fingerprint string) error
 }
 
 func (t *SshTarget) Address() string {
@@ -134,8 +135,8 @@ func DialSsh(ctx context.Context, target *SshTarget, proxyURL string) (*SshSessi
 		return nil, fmt.Errorf("SSH login to %s: %w", target.Address(), err)
 	}
 	_ = conn.SetDeadline(time.Time{})
-	session := &SshSession{client: ssh.NewClient(sshConn, channels, requests), root: target.Username == "root"}
-	if target.AuthType == AuthPassword {
+	session := &SshSession{client: ssh.NewClient(sshConn, channels, requests), root: target.Username == "root", sudo: target.SudoPassword}
+	if session.sudo == "" && target.AuthType == AuthPassword {
 		session.sudo = target.Secret
 	}
 	return session, nil
@@ -224,11 +225,12 @@ func (s *SshSession) RunScript(ctx context.Context, script []byte, env map[strin
 	for _, key := range sortedKeys(env) {
 		assignments.WriteString(" " + key + "=" + shellQuote(env[key]))
 	}
-	command := "env" + assignments.String() + " bash " + shellQuote(path)
+	envCommand := "env" + assignments.String()
+	command := envCommand + " bash " + shellQuote(path)
 	var stdin io.Reader
 	if !s.root {
 		if s.sudo != "" {
-			command = "sudo -S -p '' " + command
+			command = "sudo -k -S -p '' " + envCommand + ` bash -c 'exec bash "$1" </dev/null' bash ` + shellQuote(path)
 			stdin = strings.NewReader(s.sudo + "\n")
 		} else {
 			command = "sudo -n " + command

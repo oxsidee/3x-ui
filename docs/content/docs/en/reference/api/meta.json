@@ -13,9 +13,11 @@
     "subscription-server",
     "subscription-balancers",
     "hosts",
+    "reality-watch",
     "nodes",
     "cascade-nodes",
     "backup",
+    "mcp",
     "websocket"
   ]
 }

@@ -321,6 +321,7 @@ export default function XrayPage() {
           <Layout.Content id="content-layout" className="content-area">
             <PageHeading />
             <Spin
+              aria-live="off"
               spinning={spinning || !fetched}
               delay={200}
               description={t('loading')}
