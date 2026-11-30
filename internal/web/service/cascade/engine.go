@@ -23,11 +23,14 @@ import (
 )
 
 const (
-	verifyAttempts  = 3
-	nodeAPITimeout  = 45 * time.Second
-	nodeSyncTimeout = 4 * time.Minute
-	relayGroup      = "inner"
+	verifyAttempts   = 3
+	mainRestartPause = 4 * time.Second
+	nodeAPITimeout   = 45 * time.Second
+	nodeSyncTimeout  = 4 * time.Minute
+	relayGroup       = "inner"
 )
+
+var errNodeMissing = common.NewError("the node no longer exists")
 
 type NodeAPI interface {
 	GetXraySetting(ctx context.Context) (*runtime.RemoteXraySetting, error)
@@ -51,6 +54,9 @@ type Engine struct {
 	Resolve     func(host string) []string
 	MainChanged func()
 	VerifyPause time.Duration
+	MainPause   time.Duration
+	Direct      func(node *model.Node) (NodeAPI, error)
+	Deploy      func(ctx context.Context, node *model.Node) error
 }
 
 func NewEngine(mainChanged func()) *Engine {
@@ -60,6 +66,24 @@ func NewEngine(mainChanged func()) *Engine {
 		Resolve:     resolveHost,
 		MainChanged: mainChanged,
 		VerifyPause: 5 * time.Second,
+		MainPause:   mainRestartPause,
+	}
+	direct := func(node *model.Node) (*runtime.Remote, error) {
+		manager := runtime.GetManager()
+		if manager == nil {
+			return nil, errors.New("runtime manager is not ready")
+		}
+		return runtime.NewRemote(node, manager), nil
+	}
+	e.Direct = func(node *model.Node) (NodeAPI, error) {
+		return direct(node)
+	}
+	e.Deploy = func(ctx context.Context, node *model.Node) error {
+		remote, err := direct(node)
+		if err != nil {
+			return err
+		}
+		return e.Inbounds.ReconcileNode(ctx, remote, node)
 	}
 	e.NodeAPI = func(node *model.Node) (NodeAPI, error) {
 		manager := runtime.GetManager()
@@ -228,7 +252,7 @@ func (e *Engine) editTemplate(ctx context.Context, node *model.Node, edit func(*
 	return next, nil
 }
 
-func (e *Engine) testOutbound(ctx context.Context, node *model.Node, template *Template, tag string) (int64, error) {
+func testThrough(ctx context.Context, api NodeAPI, template *Template, tag string) (int64, error) {
 	outbound := template.Outbound(tag)
 	if outbound == nil {
 		return 0, errors.New("outbound is missing")
@@ -238,10 +262,6 @@ func (e *Engine) testOutbound(ctx context.Context, node *model.Node, template *T
 		return 0, err
 	}
 	all, err := json.Marshal(template.Outbounds())
-	if err != nil {
-		return 0, err
-	}
-	api, err := e.NodeAPI(node)
 	if err != nil {
 		return 0, err
 	}
@@ -257,7 +277,7 @@ func (e *Engine) testOutbound(ctx context.Context, node *model.Node, template *T
 	return result.Delay, nil
 }
 
-func (e *Engine) verifyOutbound(ctx context.Context, node *model.Node, template *Template, tag string, report *Reporter) bool {
+func (e *Engine) verifyThrough(ctx context.Context, api NodeAPI, nodeName string, template *Template, tag string, report *Reporter) bool {
 	var delay int64
 	var err error
 	for attempt := range verifyAttempts {
@@ -268,13 +288,22 @@ func (e *Engine) verifyOutbound(ctx context.Context, node *model.Node, template 
 			case <-time.After(e.VerifyPause):
 			}
 		}
-		if delay, err = e.testOutbound(ctx, node, template, tag); err == nil {
-			report.Log(fmt.Sprintf("check: %s → %s works, %d ms", node.Name, tag, delay))
+		if delay, err = testThrough(ctx, api, template, tag); err == nil {
+			report.Log(fmt.Sprintf("check: %s → %s works, %d ms", nodeName, tag, delay))
 			return true
 		}
 	}
-	report.Warn("outboundTestFailed", map[string]string{"node": node.Name, "outbound": tag, "error": err.Error()})
+	report.Warn("outboundTestFailed", map[string]string{"node": nodeName, "outbound": tag, "error": err.Error()})
 	return false
+}
+
+func (e *Engine) verifyOutbound(ctx context.Context, node *model.Node, template *Template, tag string, report *Reporter) bool {
+	api, err := e.NodeAPI(node)
+	if err != nil {
+		report.Warn("outboundTestFailed", map[string]string{"node": node.Name, "outbound": tag, "error": err.Error()})
+		return false
+	}
+	return e.verifyThrough(ctx, api, node.Name, template, tag, report)
 }
 
 func (e *Engine) publish(inboundIDs []int) error {
@@ -336,23 +365,21 @@ func (e *Engine) findNode(name string) (*model.Node, error) {
 	return nil, nil
 }
 
-func (e *Engine) registerNode(ctx context.Context, name string, prov *ProvisionResult, fallbackOutbound string, report *Reporter) (*model.Node, error) {
-	node := &model.Node{
-		Name:            name,
-		Scheme:          "https",
-		Address:         prov.Address,
-		Port:            prov.Port,
-		BasePath:        prov.BasePath,
-		ApiToken:        prov.Token,
-		Enable:          true,
-		TlsVerifyMode:   "pin",
-		InboundSyncMode: "all",
-	}
+func applyConnection(node *model.Node, prov *ProvisionResult) {
+	node.Scheme = "https"
+	node.Address = prov.Address
+	node.Port = prov.Port
+	node.BasePath = prov.BasePath
+	node.ApiToken = prov.Token
+	node.TlsVerifyMode = "pin"
 	node.PinnedCertSha256 = prov.Pin
 	if prov.Trusted {
 		node.TlsVerifyMode = "verify"
 		node.PinnedCertSha256 = ""
 	}
+}
+
+func (e *Engine) reach(ctx context.Context, node *model.Node, prov *ProvisionResult, fallbackOutbound string) error {
 	outbounds := []string{""}
 	for _, tag := range []string{prov.Via, fallbackOutbound} {
 		if tag != "" && !slices.Contains(outbounds, tag) {
@@ -374,13 +401,22 @@ func (e *Engine) registerNode(ctx context.Context, name string, prov *ProvisionR
 		if !reached && attempt < 2 {
 			select {
 			case <-ctx.Done():
-				return nil, ctx.Err()
-			case <-time.After(5 * time.Second):
+				return ctx.Err()
+			case <-time.After(e.VerifyPause):
 			}
 		}
 	}
 	if !reached {
-		return nil, fmt.Errorf("the panel of %s does not answer on %s:%d: %w", name, node.Address, node.Port, probeErr)
+		return fmt.Errorf("the panel of %s does not answer on %s:%d: %w", node.Name, node.Address, node.Port, probeErr)
+	}
+	return nil
+}
+
+func (e *Engine) registerNode(ctx context.Context, name string, prov *ProvisionResult, fallbackOutbound string, report *Reporter) (*model.Node, error) {
+	node := &model.Node{Name: name, Enable: true, InboundSyncMode: "all"}
+	applyConnection(node, prov)
+	if err := e.reach(ctx, node, prov, fallbackOutbound); err != nil {
+		return nil, err
 	}
 	existing, err := e.findNode(name)
 	if err != nil {

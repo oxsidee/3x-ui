@@ -25,6 +25,9 @@ func NewCascadeController(g *gin.RouterGroup) *CascadeController {
 	g.POST("/planRemove", a.planRemove)
 	g.POST("/remove", a.remove)
 	g.POST("/fix", a.fix)
+	g.GET("/editForm/:id", a.editForm)
+	g.POST("/planEdit", a.planEdit)
+	g.POST("/edit", a.edit)
 	g.GET("/ssh/list", a.sshList)
 	g.POST("/ssh/add", a.sshAdd)
 	g.POST("/ssh/update/:id", a.sshUpdate)
@@ -80,6 +83,18 @@ func (a *CascadeController) remove(c *gin.Context) {
 func (a *CascadeController) fix(c *gin.Context) {
 	overview, err := a.engine.Fix()
 	a.reply(c, overview, err)
+}
+
+func (a *CascadeController) editForm(c *gin.Context) {
+	a.withID(c, func(id int) (any, error) { return a.engine.EditForm(id) })
+}
+
+func (a *CascadeController) planEdit(c *gin.Context) {
+	bindCascade(a, c, func(req cascade.EditRequest) (any, error) { return a.engine.PlanEdit(req) })
+}
+
+func (a *CascadeController) edit(c *gin.Context) {
+	bindCascade(a, c, func(req cascade.EditRequest) (any, error) { return a.engine.Edit(req) })
 }
 
 func (a *CascadeController) sshList(c *gin.Context) {

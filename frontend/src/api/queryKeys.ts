@@ -23,6 +23,7 @@ export const keys = {
     overview: () => ['cascade', 'overview'] as const,
     job: () => ['cascade', 'job'] as const,
     ssh: () => ['cascade', 'ssh'] as const,
+    editForm: (nodeId: number) => ['cascade', 'editForm', nodeId] as const,
   },
   settings: {
     root: () => ['settings'] as const,

@@ -79,7 +79,7 @@ export type CascadeOverview = z.infer<typeof CascadeOverviewSchema>;
 
 export const CascadeJobSchema = z.object({
   id: z.string(),
-  kind: z.enum(['add', 'remove']),
+  kind: z.enum(['add', 'remove', 'edit']),
   node: z.string(),
   status: z.enum(['running', 'success', 'failed']),
   error: z.string(),
@@ -129,3 +129,42 @@ export const RemoveNodeFormSchema = z.object({
   sshAccessId: z.number().int(),
 });
 export type RemoveNodeRequest = z.infer<typeof RemoveNodeFormSchema>;
+
+export const CascadeEditFormSchema = z.object({
+  nodeId: z.number(),
+  name: z.string(),
+  address: z.string(),
+  panelPort: z.number(),
+  role: CascadeRoleSchema,
+  connections: list(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      port: z.number(),
+      sni: z.string(),
+      fronted: z.boolean(),
+      bridges: list(z.string()),
+    }),
+  ),
+  entrySni: z.string(),
+  peers: list(z.object({ id: z.number(), name: z.string(), linked: z.boolean() })),
+});
+export type CascadeEditForm = z.infer<typeof CascadeEditFormSchema>;
+
+export const EditNodeFormSchema = z.object({
+  name: filled('pages.cascade.fields.required'),
+  address: filled('pages.cascade.fields.required'),
+  panelPort: z.number().int().min(1).max(65535),
+  sshAccessId: z.number().int(),
+  connections: z.array(
+    z.object({ key: z.string(), name: z.string(), port: z.number(), sni: z.string() }),
+  ),
+  entrySni: z.string(),
+  peerIds: z.array(z.number()),
+});
+export type EditNodeValues = z.infer<typeof EditNodeFormSchema>;
+
+export interface EditNodeRequest extends Omit<EditNodeValues, 'peerIds'> {
+  nodeId: number;
+  peerIds: number[] | null;
+}

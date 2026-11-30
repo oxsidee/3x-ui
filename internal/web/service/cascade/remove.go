@@ -13,8 +13,6 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
-const mainRestartPause = 4 * time.Second
-
 type hostMove struct {
 	host *model.Host
 	to   *model.Inbound
@@ -348,7 +346,7 @@ func (e *Engine) applied(ctx context.Context, nodeID int) error {
 	return e.WaitSynced(ctx, []int{nodeID})
 }
 
-func (e *Engine) repointMain(ctx context.Context, p *removePlan, report *Reporter) error {
+func (e *Engine) editMain(ctx context.Context, change func(target *VlessTarget) bool, report *Reporter) error {
 	raw, err := e.Settings.GetXrayConfigTemplate()
 	if err != nil {
 		return err
@@ -357,17 +355,20 @@ func (e *Engine) repointMain(ctx context.Context, p *removePlan, report *Reporte
 	if err != nil {
 		return err
 	}
-	for _, repoint := range p.repoints {
-		for _, target := range main.VlessTargets() {
-			if target.Tag != repoint.tag {
-				continue
-			}
-			target.Address = repoint.address
-			if err := main.UpsertOutbound(main.Outbound(target.Tag), target); err != nil {
-				return err
-			}
-			report.Log("main outbound " + target.Tag + " now points to " + repoint.node)
+	changed := false
+	for _, target := range main.VlessTargets() {
+		next := target
+		if !change(&next) || next == target {
+			continue
 		}
+		if err := main.UpsertOutbound(main.Outbound(target.Tag), next); err != nil {
+			return err
+		}
+		changed = true
+		report.Log(fmt.Sprintf("main outbound %s now points to %s:%d", next.Tag, next.Address, next.Port))
+	}
+	if !changed {
+		return nil
 	}
 	next, err := main.String()
 	if err != nil {
@@ -382,7 +383,7 @@ func (e *Engine) repointMain(ctx context.Context, p *removePlan, report *Reporte
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-time.After(mainRestartPause):
+	case <-time.After(e.MainPause):
 		return nil
 	}
 }
@@ -406,8 +407,7 @@ func (e *Engine) moveHosts(p *removePlan, report *Reporter) error {
 	return nil
 }
 
-func (e *Engine) leaveBalancers(p *removePlan, report *Reporter) error {
-	doomed := p.doomed()
+func (e *Engine) leaveBalancers(doomed map[int]bool, report *Reporter) error {
 	balancers, err := e.Balancers.List()
 	if err != nil {
 		return err
@@ -485,7 +485,15 @@ func (e *Engine) verifyRemaining(ctx context.Context, p *removePlan, report *Rep
 func (e *Engine) runRemove(ctx context.Context, p *removePlan, report *Reporter) error {
 	if len(p.repoints) > 0 {
 		report.Step(StepMainOutbound)
-		if err := e.repointMain(ctx, p, report); err != nil {
+		if err := e.editMain(ctx, func(target *VlessTarget) bool {
+			for _, repoint := range p.repoints {
+				if target.Tag == repoint.tag {
+					target.Address = repoint.address
+					return true
+				}
+			}
+			return false
+		}, report); err != nil {
 			return err
 		}
 	}
@@ -497,7 +505,7 @@ func (e *Engine) runRemove(ctx context.Context, p *removePlan, report *Reporter)
 	}
 
 	report.Step(StepBalancer)
-	if err := e.leaveBalancers(p, report); err != nil {
+	if err := e.leaveBalancers(p.doomed(), report); err != nil {
 		return err
 	}
 

@@ -19,6 +19,7 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   DeleteOutlined,
+  EditOutlined,
   PlusOutlined,
   ReloadOutlined,
   ToolOutlined,
@@ -33,6 +34,7 @@ import PageHeading from '@/themes/iscreation/PageHeading';
 import { setMessageInstance } from '@/utils/messageBus';
 import AddNodeWizard from './AddNodeWizard';
 import RemoveNodeWizard from './RemoveNodeWizard';
+import EditNodeWizard from './EditNodeWizard';
 import JobView from './JobView';
 import { noteText } from './PlanView';
 import './CascadePage.css';
@@ -89,6 +91,7 @@ export default function CascadePage() {
   const { fix } = useCascadeActions();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
   const [jobOpen, setJobOpen] = useState(false);
 
@@ -137,14 +140,23 @@ export default function CascadePage() {
       key: 'actions',
       align: 'right',
       render: (_, node) => (
-        <Button
-          type="text"
-          danger
-          icon={<DeleteOutlined aria-hidden />}
-          aria-label={`${t('pages.cascade.removeNode')} ${node.name}`}
-          disabled={running}
-          onClick={() => setRemoving(node.id)}
-        />
+        <Space size={4}>
+          <Button
+            type="text"
+            icon={<EditOutlined aria-hidden />}
+            aria-label={`${t('pages.cascade.editNode')} ${node.name}`}
+            disabled={running}
+            onClick={() => setEditing(node.id)}
+          />
+          <Button
+            type="text"
+            danger
+            icon={<DeleteOutlined aria-hidden />}
+            aria-label={`${t('pages.cascade.removeNode')} ${node.name}`}
+            disabled={running}
+            onClick={() => setRemoving(node.id)}
+          />
+        </Space>
       ),
     },
   ];
@@ -301,6 +313,7 @@ export default function CascadePage() {
       {overview && (
         <AddNodeWizard open={adding} overview={overview} onClose={() => setAdding(false)} />
       )}
+      {editing !== null && <EditNodeWizard nodeId={editing} onClose={() => setEditing(null)} />}
       {overview && removing !== null && (
         <RemoveNodeWizard nodeId={removing} overview={overview} onClose={() => setRemoving(null)} />
       )}

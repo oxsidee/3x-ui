@@ -134,6 +134,18 @@ else
 fi
 
 cd "$main_folder"
+moved=0
+if [[ $fresh -eq 0 && "${XUI_CHANGE_PORT:-}" == "1" ]]; then
+    current=$(./x-ui setting -show=true | awk -F': ' '$1 == "port" { print $2 }' | tail -n 1)
+    if [[ "$current" != "$panel_port" ]]; then
+        if port_busy "$panel_port"; then
+            fail "port $panel_port is already used by another program"
+        fi
+        say "changing the panel port from $current to $panel_port"
+        ./x-ui setting -port "$panel_port" > /dev/null
+        moved=1
+    fi
+fi
 settings=$(./x-ui setting -show=true)
 port=$(awk -F': ' '$1 == "port" { print $2 }' <<< "$settings" | tail -n 1)
 base_path=$(awk -F': ' '$1 == "webBasePath" { print $2 }' <<< "$settings" | tail -n 1)
@@ -142,7 +154,7 @@ cert=$(awk -F': ' '$1 == "cert" { print $2 }' <<< "$certificates" | tail -n 1)
 key=$(awk -F': ' '$1 == "key" { print $2 }' <<< "$certificates" | tail -n 1)
 [[ -n "$port" ]] || fail "cannot read the panel port"
 
-restart=$fresh
+restart=$((fresh | moved))
 if [[ -z "$cert" || -z "$key" || ! -r "$cert" ]]; then
     say "issuing a self-signed certificate for the panel"
     mkdir -p "$data_folder/certs"

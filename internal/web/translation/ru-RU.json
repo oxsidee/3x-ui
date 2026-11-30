@@ -2525,6 +2525,7 @@
     "cascade": {
       "addNode": "Добавить ноду",
       "removeNode": "Удалить ноду",
+      "editNode": "Изменить ноду",
       "scheme": "Подключения",
       "nodes": "Ноды",
       "checks": "Проверка",
@@ -2564,6 +2565,8 @@
         "install": "Установка",
         "node": "Нода",
         "removal": "Удаление",
+        "params": "Параметры",
+        "apply": "Изменение",
         "step": "Шаг {current} из {total}",
         "next": "Далее",
         "back": "Назад",
@@ -2583,7 +2586,11 @@
         "newAccess": "Новый",
         "address": "IP сервера",
         "panelPort": "Порт панели",
-        "uninstall": "Удалить панель с сервера"
+        "uninstall": "Удалить панель с сервера",
+        "exits": "Выходы этого моста",
+        "port": "Порт",
+        "sni": "Домен маскировки",
+        "entrySni": "Домен входа каскада"
       },
       "job": {
         "running": "Выполняется",
@@ -2591,6 +2598,7 @@
         "failed": "Ошибка",
         "add": "Добавление {node}",
         "remove": "Удаление {node}",
+        "edit": "Изменение {node}",
         "open": "Подробнее",
         "log": "Журнал"
       },
@@ -2609,7 +2617,13 @@
         "clients": "Служебные клиенты",
         "nodeInbounds": "Инбаунды ноды",
         "uninstall": "Удаление панели с сервера",
-        "node": "Удаление из главной"
+        "node": "Удаление из главной",
+        "server": "Сервер",
+        "connect": "Новые связи",
+        "disconnect": "Снятие связей",
+        "connections": "Параметры подключений",
+        "entry": "Вход каскада",
+        "rename": "Переименование"
       },
       "actions": {
         "install": "{node}: установить панель на {address}, порт {port}",
@@ -2627,7 +2641,20 @@
         "removeRoute": "{node}: убрать маршруты на {outbound}",
         "removeClient": "Удалить служебного клиента {email}",
         "removeNode": "{node}: удалить из главной",
-        "uninstall": "{node}: удалить панель с сервера"
+        "uninstall": "{node}: удалить панель с сервера",
+        "renameNode": "Переименовать {from} в {to} вместе со служебными клиентами и исходящими",
+        "panelPort": "{node}: порт панели {from} → {to}",
+        "moveServer": "{node}: переезд с {from} на {to}",
+        "deploy": "{node}: поставить там панель и перенести маршруты и инбаунды: {count}",
+        "repointOutbound": "{node}: исходящее {outbound} → {address}",
+        "hostAddress": "Хост {host} → {address}",
+        "connect": "Подключить {bridge} → {exit}",
+        "disconnect": "Отключить {bridge} → {exit}",
+        "renameConnection": "Переименовать «{from}» в «{to}», инбаундов: {count}, вместе с балансировщиком",
+        "changeSni": "«{name}»: домен {from} → {to}",
+        "changePort": "«{name}»: порт {from} → {to} на всех мостах",
+        "entryPort": "{node}: порт входа каскада {from} → {to}",
+        "changeEntrySni": "{node}: домен входа каскада {from} → {to}"
       },
       "notes": {
         "nameRequired": "Укажите имя ноды латиницей или цифрами",
@@ -2661,7 +2688,15 @@
         "outboundTestFailed": "{node} → {outbound}: проверка не пройдена: {error}",
         "routesNotRemoved": "{node}: маршруты на {outbound} оставлены: {error}",
         "uninstallFailed": "Панель с {node} не удалена: {error}",
-        "notApplied": "{node} ещё не применила изменения: {error}"
+        "notApplied": "{node} ещё не применила изменения: {error}",
+        "nothingToChange": "Изменений нет",
+        "noPeers": "У {node} должна остаться хотя бы одна связь",
+        "portBusy": "Порт {port} занят на {node}",
+        "lastBridgeKept": "{bridge} — единственный мост к {exit}, отключить его нельзя",
+        "sniInvalid": "«{sni}» не похоже на домен",
+        "templateRebuilt": "{node} недоступна: маршруты восстанавливаются по известным данным",
+        "oldServerKept": "Сервер {address} не изменяется",
+        "subscriptionRefresh": "Клиентам нужно обновить подписку"
       },
       "problems": {
         "nodeUnreachable": "{node} недоступна: {error}",

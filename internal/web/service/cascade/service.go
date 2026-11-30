@@ -177,3 +177,31 @@ func (e *Engine) Remove(req RemoveRequest) (*Job, error) {
 		return e.runRemove(ctx, plan, report)
 	})
 }
+
+func (e *Engine) PlanEdit(req EditRequest) (*Plan, error) {
+	s, err := e.snapshot()
+	if err != nil {
+		return nil, err
+	}
+	return e.planEdit(s, req).Plan, nil
+}
+
+func (e *Engine) Edit(req EditRequest) (*Job, error) {
+	if Jobs.Running() {
+		return nil, common.NewError("another node operation is already running")
+	}
+	s, err := e.snapshot()
+	if err != nil {
+		return nil, err
+	}
+	plan := e.planEdit(s, req)
+	if len(plan.Blockers) > 0 {
+		return nil, common.NewError(plan.blocked())
+	}
+	return Jobs.Start("edit", plan.Node, editSteps(plan), func(ctx context.Context, report *Reporter) error {
+		for _, warning := range plan.Warnings {
+			report.Warn(warning.Code, warning.Params)
+		}
+		return e.runEdit(ctx, plan, report)
+	})
+}

@@ -16280,6 +16280,154 @@
         }
       }
     },
+    "/panel/api/cascade/editForm/{id}": {
+      "get": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Current editable settings of a node: identity, connections, domains and links.",
+        "operationId": "get_panel_api_cascade_editForm_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/planEdit": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Preview what an edit would change along the cascade, without changing anything.",
+        "operationId": "post_panel_api_cascade_planEdit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 3,
+                "name": "ES-1",
+                "address": "",
+                "panelPort": 0,
+                "sshAccessId": 0,
+                "connections": [
+                  {
+                    "key": "Spain|false",
+                    "name": "",
+                    "port": 10005,
+                    "sni": ""
+                  }
+                ],
+                "entrySni": "",
+                "peerIds": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cascade/edit": {
+      "post": {
+        "tags": [
+          "Cascade Nodes"
+        ],
+        "summary": "Apply an edit to a node and everything that depends on it. Empty values are kept; peerIds null keeps the links. Runs as a background job.",
+        "operationId": "post_panel_api_cascade_edit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 3,
+                "name": "ES-1",
+                "address": "",
+                "panelPort": 0,
+                "sshAccessId": 0,
+                "connections": [],
+                "entrySni": "",
+                "peerIds": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/cascade/fix": {
       "post": {
         "tags": [

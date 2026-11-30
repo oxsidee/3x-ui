@@ -2525,6 +2525,7 @@
     "cascade": {
       "addNode": "Add node",
       "removeNode": "Remove node",
+      "editNode": "Edit node",
       "scheme": "Connections",
       "nodes": "Nodes",
       "checks": "Checks",
@@ -2564,6 +2565,8 @@
         "install": "Installation",
         "node": "Node",
         "removal": "Removal",
+        "params": "Settings",
+        "apply": "Applying",
         "step": "Step {current} of {total}",
         "next": "Next",
         "back": "Back",
@@ -2583,7 +2586,11 @@
         "newAccess": "New",
         "address": "Server IP",
         "panelPort": "Panel port",
-        "uninstall": "Uninstall the panel from the server"
+        "uninstall": "Uninstall the panel from the server",
+        "exits": "Exits behind this bridge",
+        "port": "Port",
+        "sni": "Masquerade domain",
+        "entrySni": "Cascade entry domain"
       },
       "job": {
         "running": "Running",
@@ -2591,6 +2598,7 @@
         "failed": "Failed",
         "add": "Adding {node}",
         "remove": "Removing {node}",
+        "edit": "Editing {node}",
         "open": "Details",
         "log": "Log"
       },
@@ -2609,7 +2617,13 @@
         "clients": "Relay clients",
         "nodeInbounds": "Inbounds of the node",
         "uninstall": "Panel removal from the server",
-        "node": "Removal from the main panel"
+        "node": "Removal from the main panel",
+        "server": "Server",
+        "connect": "New links",
+        "disconnect": "Removed links",
+        "connections": "Connections",
+        "entry": "Cascade entry",
+        "rename": "Renaming"
       },
       "actions": {
         "install": "{node}: install the panel on {address}, port {port}",
@@ -2627,7 +2641,20 @@
         "removeRoute": "{node}: delete routing to {outbound}",
         "removeClient": "Delete relay client {email}",
         "removeNode": "{node}: delete from the main panel",
-        "uninstall": "{node}: uninstall the panel from the server"
+        "uninstall": "{node}: uninstall the panel from the server",
+        "renameNode": "Rename {from} to {to} with its relay clients and outbounds",
+        "panelPort": "{node}: panel port {from} → {to}",
+        "moveServer": "{node}: move from {from} to {to}",
+        "deploy": "{node}: install the panel there and copy routing and inbounds: {count}",
+        "repointOutbound": "{node}: outbound {outbound} → {address}",
+        "hostAddress": "Host {host} → {address}",
+        "connect": "Connect {bridge} → {exit}",
+        "disconnect": "Disconnect {bridge} → {exit}",
+        "renameConnection": "Rename «{from}» to «{to}», inbounds: {count}, with the balancer",
+        "changeSni": "«{name}»: domain {from} → {to}",
+        "changePort": "«{name}»: port {from} → {to} on all bridges",
+        "entryPort": "{node}: cascade entry port {from} → {to}",
+        "changeEntrySni": "{node}: cascade entry domain {from} → {to}"
       },
       "notes": {
         "nameRequired": "Enter a node name in Latin letters or digits",
@@ -2661,7 +2688,15 @@
         "outboundTestFailed": "{node} → {outbound}: check failed: {error}",
         "routesNotRemoved": "{node}: routing to {outbound} is kept: {error}",
         "uninstallFailed": "The panel is not uninstalled from {node}: {error}",
-        "notApplied": "{node} has not applied the changes yet: {error}"
+        "notApplied": "{node} has not applied the changes yet: {error}",
+        "nothingToChange": "Nothing is changed",
+        "noPeers": "{node} must keep at least one link",
+        "portBusy": "Port {port} is busy on {node}",
+        "lastBridgeKept": "{bridge} is the only bridge to {exit} and cannot be disconnected",
+        "sniInvalid": "«{sni}» is not a domain name",
+        "templateRebuilt": "{node} is unavailable: routing is restored from what is known",
+        "oldServerKept": "The server {address} is not changed",
+        "subscriptionRefresh": "Clients must refresh their subscription"
       },
       "problems": {
         "nodeUnreachable": "{node} is unavailable: {error}",

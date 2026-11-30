@@ -2799,6 +2799,25 @@ export const sections: readonly Section[] = [
         body: '{"nodeId":3,"uninstall":false,"sshAccessId":0}',
       },
       {
+        method: 'GET',
+        path: '/panel/api/cascade/editForm/:id',
+        summary: 'Current editable settings of a node: identity, connections, domains and links.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Node id.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/planEdit',
+        summary: 'Preview what an edit would change along the cascade, without changing anything.',
+        body: '{"nodeId":3,"name":"ES-1","address":"","panelPort":0,"sshAccessId":0,"connections":[{"key":"Spain|false","name":"","port":10005,"sni":""}],"entrySni":"","peerIds":null}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cascade/edit',
+        summary:
+          'Apply an edit to a node and everything that depends on it. Empty values are kept; peerIds null keeps the links. Runs as a background job.',
+        body: '{"nodeId":3,"name":"ES-1","address":"","panelPort":0,"sshAccessId":0,"connections":[],"entrySni":"","peerIds":null}',
+      },
+      {
         method: 'POST',
         path: '/panel/api/cascade/fix',
         summary:

@@ -5,12 +5,14 @@ import { HttpUtil, Msg } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 import { keys } from '@/api/queryKeys';
 import {
+  CascadeEditFormSchema,
   CascadeJobSchema,
   CascadeOverviewSchema,
   CascadePlanSchema,
   SshAccessListSchema,
   type AddNodeRequest,
   type CascadePlan,
+  type EditNodeRequest,
   type RemoveNodeRequest,
   type SshAccessInput,
 } from '@/schemas/cascade';
@@ -62,6 +64,20 @@ export function useCascadeJob() {
   return query;
 }
 
+export function useCascadeEditForm(nodeId: number) {
+  return useQuery({
+    queryKey: keys.cascade.editForm(nodeId),
+    queryFn: async () => {
+      const msg = await HttpUtil.get(`/panel/api/cascade/editForm/${nodeId}`, undefined, {
+        silent: true,
+      });
+      return unwrap(parseMsg(msg, CascadeEditFormSchema, 'cascade/editForm'), 'editForm');
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
 export function useSshAccesses() {
   return useQuery({
     queryKey: keys.cascade.ssh(),
@@ -93,6 +109,8 @@ export function useCascadeActions() {
     planAdd: (body: AddNodeRequest) => plan('/panel/api/cascade/planAdd', body),
     add: (body: AddNodeRequest) => start('/panel/api/cascade/add', body),
     planRemove: (body: RemoveNodeRequest) => plan('/panel/api/cascade/planRemove', body),
+    planEdit: (body: EditNodeRequest) => plan('/panel/api/cascade/planEdit', body),
+    edit: (body: EditNodeRequest) => start('/panel/api/cascade/edit', body),
     remove: (body: RemoveNodeRequest) => start('/panel/api/cascade/remove', body),
     fix: async () => {
       const msg = await HttpUtil.post('/panel/api/cascade/fix');

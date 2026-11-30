@@ -28,6 +28,7 @@ type ProvisionRequest struct {
 	PanelPort   int
 	OpenPorts   []int
 	ConnectVia  string
+	ChangePort  bool
 }
 
 type ProvisionResult struct {
@@ -144,6 +145,9 @@ func ProvisionNode(ctx context.Context, req ProvisionRequest, log func(string)) 
 		if text, ok := publicLine(line); ok {
 			log(text)
 		}
+	}
+	if req.ChangePort {
+		env["XUI_CHANGE_PORT"] = "1"
 	}
 	run := func() (map[string]string, error) {
 		output, runErr := session.RunScript(ctx, nodeInstallScript, env, onLine)

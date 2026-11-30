@@ -412,6 +412,20 @@ func (t *Template) RemoveOutbound(tag string) {
 	}))
 }
 
+func (t *Template) RenameOutbound(from, to string) bool {
+	outbound := t.Outbound(from)
+	if outbound == nil || t.Outbound(to) != nil {
+		return false
+	}
+	outbound["tag"] = to
+	for _, rule := range t.Rules() {
+		if asString(rule["outboundTag"]) == from {
+			rule["outboundTag"] = to
+		}
+	}
+	return true
+}
+
 func (t *Template) RenameInboundTags(rename map[string]string) {
 	for _, rule := range t.Rules() {
 		tags := asStrings(rule["inboundTag"])

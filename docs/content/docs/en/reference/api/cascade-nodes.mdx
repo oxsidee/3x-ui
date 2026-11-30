@@ -30,6 +30,18 @@ _openapi:
       title: Remove a node and everything that routes to it. Runs as a background job.
       url: '#remove-a-node-and-everything-that-routes-to-it-runs-as-a-background-job'
     - depth: 2
+      title: 'Current editable settings of a node: identity, connections, domains and
+        links.'
+      url: '#current-editable-settings-of-a-node-identity-connections-domains-and-links'
+    - depth: 2
+      title: Preview what an edit would change along the cascade, without changing
+        anything.
+      url: '#preview-what-an-edit-would-change-along-the-cascade-without-changing-anything'
+    - depth: 2
+      title: Apply an edit to a node and everything that depends on it. Empty values
+        are kept; peerIds null keeps the links. Runs as a background job.
+      url: '#apply-an-edit-to-a-node-and-everything-that-depends-on-it-empty-values-are-kept-peerids-null-keeps-the-links-runs-as-a-background-job'
+    - depth: 2
       title: 'Repair the problems marked as fixable: subscription balancers and the
         visibility of relay inbounds.'
       url: '#repair-the-problems-marked-as-fixable-subscription-balancers-and-the-visibility-of-relay-inbounds'
@@ -71,6 +83,15 @@ _openapi:
       - content: Remove a node and everything that routes to it. Runs as a background
           job.
         id: remove-a-node-and-everything-that-routes-to-it-runs-as-a-background-job
+      - content: 'Current editable settings of a node: identity, connections, domains
+          and links.'
+        id: current-editable-settings-of-a-node-identity-connections-domains-and-links
+      - content: Preview what an edit would change along the cascade, without changing
+          anything.
+        id: preview-what-an-edit-would-change-along-the-cascade-without-changing-anything
+      - content: Apply an edit to a node and everything that depends on it. Empty values
+          are kept; peerIds null keeps the links. Runs as a background job.
+        id: apply-an-edit-to-a-node-and-everything-that-depends-on-it-empty-values-are-kept-peerids-null-keeps-the-links-runs-as-a-background-job
       - content: 'Repair the problems marked as fixable: subscription balancers and the
           visibility of relay inbounds.'
         id: repair-the-problems-marked-as-fixable-subscription-balancers-and-the-visibility-of-relay-inbounds
@@ -98,7 +119,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/cascade/overview","method":"get"},{"path":"/panel/api/cascade/job","method":"get"},{"path":"/panel/api/cascade/planAdd","method":"post"},{"path":"/panel/api/cascade/add","method":"post"},{"path":"/panel/api/cascade/planRemove","method":"post"},{"path":"/panel/api/cascade/remove","method":"post"},{"path":"/panel/api/cascade/fix","method":"post"},{"path":"/panel/api/cascade/ssh/list","method":"get"},{"path":"/panel/api/cascade/ssh/add","method":"post"},{"path":"/panel/api/cascade/ssh/update/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/del/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/check/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/forgetHosts/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/cascade/overview","method":"get"},{"path":"/panel/api/cascade/job","method":"get"},{"path":"/panel/api/cascade/planAdd","method":"post"},{"path":"/panel/api/cascade/add","method":"post"},{"path":"/panel/api/cascade/planRemove","method":"post"},{"path":"/panel/api/cascade/remove","method":"post"},{"path":"/panel/api/cascade/editForm/{id}","method":"get"},{"path":"/panel/api/cascade/planEdit","method":"post"},{"path":"/panel/api/cascade/edit","method":"post"},{"path":"/panel/api/cascade/fix","method":"post"},{"path":"/panel/api/cascade/ssh/list","method":"get"},{"path":"/panel/api/cascade/ssh/add","method":"post"},{"path":"/panel/api/cascade/ssh/update/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/del/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/check/{id}","method":"post"},{"path":"/panel/api/cascade/ssh/forgetHosts/{id}","method":"post"}]} showTitle />
     </>
   );
 }

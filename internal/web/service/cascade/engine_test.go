@@ -88,8 +88,10 @@ type world struct {
 	ruNL    *model.Inbound
 	ruSP    *model.Inbound
 	ruCDN   *model.Inbound
-	nlRelay *model.Inbound
-	spRelay *model.Inbound
+	nlRelay  *model.Inbound
+	spRelay  *model.Inbound
+	servers  map[string]*fakeNode
+	deployed []string
 }
 
 const defaultTemplate = `{"inbounds":[{"listen":"127.0.0.1","port":62789,"protocol":"tunnel","tag":"api"}],"outbounds":[{"tag":"direct","protocol":"freedom"},{"tag":"blocked","protocol":"blackhole"}],"routing":{"rules":[{"type":"field","inboundTag":["api"],"outboundTag":"api"},{"type":"field","ip":["geoip:private"],"outboundTag":"blocked"}]}}`
@@ -123,10 +125,22 @@ func newWorld(t *testing.T) *world {
 	t.Setenv("XUI_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 
-	w := &world{t: t, nodes: map[string]*fakeNode{}, byName: map[string]*model.Node{}}
+	w := &world{t: t, nodes: map[string]*fakeNode{}, byName: map[string]*model.Node{}, servers: map[string]*fakeNode{}}
 	w.engine = NewEngine(nil)
 	w.engine.Resolve = nil
 	w.engine.VerifyPause = time.Millisecond
+	w.engine.MainPause = time.Millisecond
+	w.engine.Direct = func(node *model.Node) (NodeAPI, error) {
+		server, ok := w.servers[node.Address]
+		if !ok {
+			return nil, fmt.Errorf("no server at %s", node.Address)
+		}
+		return server, nil
+	}
+	w.engine.Deploy = func(_ context.Context, node *model.Node) error {
+		w.deployed = append(w.deployed, node.Address)
+		return nil
+	}
 	w.engine.NodeAPI = func(node *model.Node) (NodeAPI, error) {
 		fake, ok := w.nodes[node.Name]
 		if !ok {

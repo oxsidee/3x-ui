@@ -29,6 +29,12 @@ const (
 	StepNode         = "node"
 	StepNodeInbounds = "nodeInbounds"
 	StepBridges      = "bridgeInbounds"
+	StepServer       = "server"
+	StepConnect      = "connect"
+	StepDisconnect   = "disconnect"
+	StepConnections  = "connections"
+	StepEntry        = "entry"
+	StepRename       = "rename"
 )
 
 type AddRequest struct {
@@ -120,6 +126,46 @@ type realityParams struct {
 	PublicKey string
 	ShortID   string
 	SNI       string
+}
+
+func serverNames(streamSettings string) []string {
+	var stream struct {
+		RealitySettings struct {
+			ServerNames []string `json:"serverNames"`
+		} `json:"realitySettings"`
+	}
+	if json.Unmarshal([]byte(streamSettings), &stream) != nil {
+		return nil
+	}
+	return stream.RealitySettings.ServerNames
+}
+
+func withServerNames(streamSettings string, names ...string) (string, error) {
+	var stream map[string]any
+	if err := json.Unmarshal([]byte(streamSettings), &stream); err != nil {
+		return "", err
+	}
+	reality := object(stream, "realitySettings")
+	if reality == nil || len(names) == 0 {
+		return streamSettings, nil
+	}
+	reality["serverNames"] = names
+	key := "target"
+	if _, ok := reality["target"]; !ok {
+		if _, legacy := reality["dest"]; legacy {
+			key = "dest"
+		}
+	}
+	port := "443"
+	if _, current, found := strings.Cut(asString(reality[key]), ":"); found {
+		port = current
+	}
+	reality[key] = names[0] + ":" + port
+	raw, err := json.MarshalIndent(stream, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
 }
 
 func realityOf(streamSettings string) (realityParams, bool) {
