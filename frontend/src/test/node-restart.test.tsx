@@ -1,5 +1,6 @@
 import { ConfigProvider } from 'antd';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import NodesPage from '@/pages/nodes/NodesPage';
@@ -44,6 +45,16 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+function renderNodesPage() {
+  return renderWithProviders(
+    <MemoryRouter initialEntries={['/nodes']}>
+      <ConfigProvider theme={{ token: { motion: false } }}>
+        <NodesPage />
+      </ConfigProvider>
+    </MemoryRouter>,
+  );
+}
+
 async function openRestart(label: string) {
   fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
   fireEvent.click(await screen.findByRole('menuitem', { name: label }));
@@ -58,11 +69,7 @@ describe('remote node restart', () => {
       const post = vi
         .spyOn(HttpUtil, 'post')
         .mockResolvedValue({ success: true, msg: '', obj: null });
-      renderWithProviders(
-        <ConfigProvider theme={{ token: { motion: false } }}>
-          <NodesPage />
-        </ConfigProvider>,
-      );
+      renderNodesPage();
       let dialog = await openRestart('Restart Xray');
       expect(dialog.textContent).toContain('edge-seven');
       expect(post).not.toHaveBeenCalled();
@@ -97,11 +104,7 @@ describe('remote node restart', () => {
           finish = resolve;
         }),
     );
-    renderWithProviders(
-      <ConfigProvider theme={{ token: { motion: false } }}>
-        <NodesPage />
-      </ConfigProvider>,
-    );
+    renderNodesPage();
     const dialog = await openRestart('Restart Panel');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restart Panel' }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
@@ -123,19 +126,11 @@ describe('remote node restart', () => {
       state.nodes = [
         { id: 0, name: 'child', guid: 'child', transitive: true, enable: true, status: 'online' },
       ];
-      const view = renderWithProviders(
-        <ConfigProvider theme={{ token: { motion: false } }}>
-          <NodesPage />
-        </ConfigProvider>,
-      );
+      const view = renderNodesPage();
       expect(screen.queryByRole('button', { name: /^more$/i })).toBeNull();
       view.unmount();
       state.nodes = [{ id: 7, name: 'disabled', enable: false }];
-      renderWithProviders(
-        <ConfigProvider theme={{ token: { motion: false } }}>
-          <NodesPage />
-        </ConfigProvider>,
-      );
+      renderNodesPage();
       fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
       for (const name of ['Restart Xray', 'Restart Panel']) {
         expect((await screen.findByRole('menuitem', { name })).getAttribute('aria-disabled')).toBe(
