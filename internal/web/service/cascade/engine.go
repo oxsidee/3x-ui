@@ -146,7 +146,7 @@ func (e *Engine) waitSynced(ctx context.Context, nodeIDs []int) error {
 	}
 }
 
-func (e *Engine) LoadSnapshot(ctx context.Context) (*Snapshot, error) {
+func (e *Engine) LoadRoutingSnapshot(ctx context.Context) (*Snapshot, error) {
 	nodes, err := e.Nodes.GetAll()
 	if err != nil {
 		return nil, err
@@ -162,27 +162,13 @@ func (e *Engine) LoadSnapshot(ctx context.Context) (*Snapshot, error) {
 	if err := db.Order("id asc").Find(&snapshot.Inbounds).Error; err != nil {
 		return nil, err
 	}
-	if err := db.Order("id asc").Find(&snapshot.Hosts).Error; err != nil {
-		return nil, err
-	}
-	if snapshot.Balancers, err = e.Balancers.List(); err != nil {
-		return nil, err
-	}
-	for _, ib := range snapshot.Inbounds {
-		if ib.NodeID == nil {
-			continue
-		}
-		clients, err := e.Clients.ListForInbound(nil, ib.Id)
-		if err != nil {
-			return nil, err
-		}
-		snapshot.Clients[ib.Id] = clients
-	}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, node := range nodes {
 		if !node.Enable {
+			mu.Lock()
 			snapshot.NodeErrors[node.Id] = "node is disabled"
+			mu.Unlock()
 			continue
 		}
 		wg.Add(1)
@@ -199,6 +185,31 @@ func (e *Engine) LoadSnapshot(ctx context.Context) (*Snapshot, error) {
 		})
 	}
 	wg.Wait()
+	return snapshot, nil
+}
+
+func (e *Engine) LoadSnapshot(ctx context.Context) (*Snapshot, error) {
+	snapshot, err := e.LoadRoutingSnapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	db := database.GetDB()
+	if err := db.Order("id asc").Find(&snapshot.Hosts).Error; err != nil {
+		return nil, err
+	}
+	if snapshot.Balancers, err = e.Balancers.List(); err != nil {
+		return nil, err
+	}
+	for _, ib := range snapshot.Inbounds {
+		if ib.NodeID == nil {
+			continue
+		}
+		clients, err := e.Clients.ListForInbound(nil, ib.Id)
+		if err != nil {
+			return nil, err
+		}
+		snapshot.Clients[ib.Id] = clients
+	}
 	return snapshot, nil
 }
 

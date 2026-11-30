@@ -27,6 +27,8 @@ export class AllSetting {
     '🚫 {{EMAIL}} | Traffic Depleted | {{TRAFFIC_USED}}/{{TRAFFIC_TOTAL}}';
   datepicker: 'gregorian' | 'jalalian' = 'gregorian';
   panelTheme: 'default' | 'iscreation' = 'default';
+  bridgeBlockCheckEnabled = false;
+  bridgeBlockTelegramEnabled = false;
   tgBotEnable = false;
   tgBotToken = '';
   tgBotAPIServer = '';

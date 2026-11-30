@@ -10,6 +10,8 @@ export type trafficLocalApplyAction = number;
 export type transportBits = number;
 
 export interface AllSetting {
+  bridgeBlockCheckEnabled: boolean;
+  bridgeBlockTelegramEnabled: boolean;
   datepicker: string;
   discordAdminIds: string;
   discordBotBackup: boolean;
@@ -194,6 +196,8 @@ export interface AllSetting {
 }
 
 export interface AllSettingView {
+  bridgeBlockCheckEnabled: boolean;
+  bridgeBlockTelegramEnabled: boolean;
   datepicker: string;
   discordAdminIds: string;
   discordBotBackup: boolean;

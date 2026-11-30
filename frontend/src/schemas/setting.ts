@@ -35,6 +35,8 @@ export const AllSettingSchema = z
     subTrafficDepletedTemplate: z.string().optional(),
     datepicker: z.enum(['gregorian', 'jalalian']).optional(),
     panelTheme: z.enum(['default', 'iscreation', '']).optional(),
+    bridgeBlockCheckEnabled: z.boolean().optional(),
+    bridgeBlockTelegramEnabled: z.boolean().optional(),
     tgBotEnable: z.boolean().optional(),
     tgBotToken: z.string().optional(),
     tgBotProxy: z.string().optional(),

@@ -28,6 +28,12 @@
     "schemas": {
       "AllSetting": {
         "properties": {
+          "bridgeBlockCheckEnabled": {
+            "type": "boolean"
+          },
+          "bridgeBlockTelegramEnabled": {
+            "type": "boolean"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -613,6 +619,8 @@
           }
         },
         "required": [
+          "bridgeBlockCheckEnabled",
+          "bridgeBlockTelegramEnabled",
           "datepicker",
           "discordAdminIds",
           "discordBotBackup",
@@ -799,6 +807,12 @@
       },
       "AllSettingView": {
         "properties": {
+          "bridgeBlockCheckEnabled": {
+            "type": "boolean"
+          },
+          "bridgeBlockTelegramEnabled": {
+            "type": "boolean"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -1408,6 +1422,8 @@
           }
         },
         "required": [
+          "bridgeBlockCheckEnabled",
+          "bridgeBlockTelegramEnabled",
           "datepicker",
           "discordAdminIds",
           "discordBotBackup",

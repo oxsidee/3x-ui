@@ -37,6 +37,40 @@ describe('useAllSettings', () => {
     await waitFor(() => expect(second.result.current.fetched).toBe(true));
     expect(second.result.current.allSetting.subHostSortMode).toBe('hosts-first');
   });
+  it('loads bridge monitoring settings and saves Telegram independently', async () => {
+    const post = vi.spyOn(HttpUtil, 'post').mockImplementation(async (url) => {
+      if (url === '/panel/api/setting/all') {
+        return new Msg(true, '', {
+          bridgeBlockCheckEnabled: true,
+          bridgeBlockTelegramEnabled: false,
+        });
+      }
+      return new Msg(true, '', {});
+    });
+    const queryClient = makeTestQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useAllSettings(), { wrapper });
+
+    await waitFor(() => expect(result.current.fetched).toBe(true));
+    expect(result.current.allSetting.bridgeBlockCheckEnabled).toBe(true);
+    expect(result.current.allSetting.bridgeBlockTelegramEnabled).toBe(false);
+
+    act(() => result.current.updateSetting({ bridgeBlockTelegramEnabled: true }));
+    await act(async () => {
+      await result.current.saveAll();
+    });
+
+    expect(post).toHaveBeenCalledWith(
+      '/panel/api/setting/update',
+      expect.objectContaining({
+        bridgeBlockCheckEnabled: true,
+        bridgeBlockTelegramEnabled: true,
+      }),
+    );
+  });
+
   it('refreshes cached default settings after a successful save', async () => {
     vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', {}));
     const queryClient = makeTestQueryClient();

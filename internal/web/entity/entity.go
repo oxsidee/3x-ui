@@ -45,6 +45,9 @@ type AllSetting struct {
 	Datepicker                 string `json:"datepicker" form:"datepicker"`
 	PanelTheme                 string `json:"panelTheme" form:"panelTheme"`
 
+	BridgeBlockCheckEnabled    bool `json:"bridgeBlockCheckEnabled" form:"bridgeBlockCheckEnabled"`
+	BridgeBlockTelegramEnabled bool `json:"bridgeBlockTelegramEnabled" form:"bridgeBlockTelegramEnabled"`
+
 	TgBotEnable     bool   `json:"tgBotEnable" form:"tgBotEnable"`
 	TgBotToken      string `json:"tgBotToken" form:"tgBotToken"`
 	TgBotProxy      string `json:"tgBotProxy" form:"tgBotProxy"`

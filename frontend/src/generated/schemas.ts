@@ -2,6 +2,12 @@
 export const SCHEMAS: Record<string, unknown> = {
   "AllSetting": {
     "properties": {
+      "bridgeBlockCheckEnabled": {
+        "type": "boolean"
+      },
+      "bridgeBlockTelegramEnabled": {
+        "type": "boolean"
+      },
       "datepicker": {
         "type": "string"
       },
@@ -587,6 +593,8 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "bridgeBlockCheckEnabled",
+      "bridgeBlockTelegramEnabled",
       "datepicker",
       "discordAdminIds",
       "discordBotBackup",
@@ -773,6 +781,12 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "AllSettingView": {
     "properties": {
+      "bridgeBlockCheckEnabled": {
+        "type": "boolean"
+      },
+      "bridgeBlockTelegramEnabled": {
+        "type": "boolean"
+      },
       "datepicker": {
         "type": "string"
       },
@@ -1382,6 +1396,8 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "bridgeBlockCheckEnabled",
+      "bridgeBlockTelegramEnabled",
       "datepicker",
       "discordAdminIds",
       "discordBotBackup",

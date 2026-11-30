@@ -375,6 +375,23 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
           ),
           children: (
             <>
+              <SettingListItem paddings="small" title={t('pages.settings.bridgeBlockCheckEnabled')}>
+                <Switch
+                  aria-label={t('pages.settings.bridgeBlockCheckEnabled')}
+                  checked={allSetting.bridgeBlockCheckEnabled}
+                  onChange={(v) => updateSetting({ bridgeBlockCheckEnabled: v })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.bridgeBlockTelegramEnabled')}
+              >
+                <Switch
+                  aria-label={t('pages.settings.bridgeBlockTelegramEnabled')}
+                  checked={allSetting.bridgeBlockTelegramEnabled}
+                  onChange={(v) => updateSetting({ bridgeBlockTelegramEnabled: v })}
+                />
+              </SettingListItem>
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.expireTimeDiff')}

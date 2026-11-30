@@ -305,6 +305,7 @@ const (
 	cadenceXrayTraffic   = "@every 5s"
 	cadenceSpeedLimits   = "@every 2s"
 	cadenceAutoUpdate    = "@every 30m"
+	cadenceBridgeBlock   = "@every 5m"
 	cadenceMtproto       = "@every 10s"
 	cadenceAmneziaWG     = "@every 10s"
 	cadenceTuic          = "@every 10s"
@@ -366,6 +367,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceClientIPScan, job.NewCheckClientIpJob())
 
 	_, _ = s.cron.AddJob(cadenceNodeHeartbeat, job.NewNodeHeartbeatJob())
+	_, _ = s.cron.AddJob(cadenceBridgeBlock, job.NewBridgeBlockCheckJob(s.ctx, s.tgbotService.SendBridgeBlockNotice))
 
 	_, _ = s.cron.AddJob(cadenceNodeTraffic, job.NewNodeTrafficSyncJob())
 
