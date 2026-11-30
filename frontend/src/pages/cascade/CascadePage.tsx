@@ -182,7 +182,7 @@ export default function CascadePage() {
                 extra={<Button onClick={() => refetch()}>{t('refresh')}</Button>}
               />
             ) : (
-              <Spin spinning={isPending} size="large">
+              <Spin aria-live="off" spinning={isPending} size="large">
                 {!overview ? (
                   <div className="loading-spacer" />
                 ) : (

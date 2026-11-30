@@ -150,7 +150,7 @@ export default function SshPage() {
                 extra={<Button onClick={() => refetch()}>{t('refresh')}</Button>}
               />
             ) : (
-              <Spin spinning={isPending}>
+              <Spin aria-live="off" spinning={isPending}>
                 <Card
                   size="small"
                   title={t('menu.sshAccess')}
