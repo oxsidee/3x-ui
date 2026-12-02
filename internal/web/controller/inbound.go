@@ -79,6 +79,7 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.getInbounds)
 	g.GET("/trafficSnapshot", a.getTrafficSnapshot)
 	g.GET("/list/slim", a.getInboundsSlim)
+	g.GET("/layout", a.getInboundLayout)
 	g.GET("/options", a.getInboundOptions)
 	g.GET("/allLinks", a.getAllInboundLinks)
 	g.GET("/get/:id", a.getInbound)
@@ -86,6 +87,7 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.GET("/amneziawgKernelReadiness", a.getAmneziaWGKernelReadiness)
 
 	g.POST("/add", a.addInbound)
+	g.POST("/layout", a.saveInboundLayout)
 	g.POST("/del/:id", a.delInbound)
 	g.POST("/bulkDel", a.bulkDelInbounds)
 	g.POST("/update/:id", a.updateInbound)

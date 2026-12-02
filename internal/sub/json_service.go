@@ -249,6 +249,21 @@ func (s *SubJsonService) GetJsonForDevice(subId, host, device string, alwaysRetu
 	if err := subReq.validateWireguardDevice(); err != nil {
 		return "", "", err
 	}
+	if subReq.layoutOrder {
+		rankByID := make(map[int]int, len(inbounds))
+		for _, inbound := range inbounds {
+			rankByID[inbound.Id] = inbound.SubSortIndex
+		}
+		for i := range balancers {
+			rank := len(inbounds) + 1
+			for _, id := range balancers[i].InboundIds {
+				if memberRank, exists := rankByID[id]; exists {
+					rank = min(rank, memberRank)
+				}
+			}
+			balancers[i].SortOrder = rank
+		}
+	}
 	entries = s.appendBalancerEntries(entries, hidden, balancers)
 
 	// Inbounds arrive sorted by (sub_sort_index, id); balancers interleave by

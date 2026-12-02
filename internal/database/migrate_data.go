@@ -43,6 +43,7 @@ func migrationModels() []any {
 		&model.Node{},
 		&model.ApiToken{},
 		&model.Inbound{},
+		&model.InboundLayout{},
 		&xray.ClientTraffic{},
 		&model.OutboundTraffics{},
 		&model.InboundClientIps{},

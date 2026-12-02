@@ -448,6 +448,21 @@
         "stream": "Stream",
         "streamHelp": "Xray stream 區塊包裝："
       },
+      "layout": {
+        "groups": "All groups",
+        "ungrouped": "Ungrouped",
+        "service": "Service",
+        "includeService": "Include service inbounds",
+        "create": "Add group",
+        "edit": "Edit group",
+        "name": "Group name",
+        "order": "Subscription order",
+        "move": "Move inbound (Up/Down)",
+        "moveGroup": "Move group (Up/Down)",
+        "assign": "Move to group",
+        "conflict": "Groups changed. Refresh and try again.",
+        "invalid": "Invalid groups or inbound selection."
+      },
       "subSortIndex": "訂閱排序",
       "inboundInfo": "入站資訊",
       "exportInbound": "匯出入站規則",

@@ -1,0 +1,60 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { z } from 'zod';
+
+import { InboundLayoutSchema } from '@/generated/zod';
+import { HttpUtil } from '@/utils';
+
+export type InboundLayout = z.infer<typeof InboundLayoutSchema>;
+export type InboundGroup = InboundLayout['groups'][number];
+
+export const ungrouped = 'ungrouped';
+export const service = 'service';
+
+const endpoint = '/panel/api/inbounds/layout';
+const queryKey = ['inbounds', 'layout'] as const;
+
+export function useInboundLayout() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const response = await HttpUtil.get(endpoint, undefined, { silent: true });
+      if (!response?.success) throw new Error(response?.msg);
+      return InboundLayoutSchema.parse(response.obj);
+    },
+  });
+  const mutation = useMutation({
+    mutationFn: async (layout: InboundLayout) => {
+      const response = await HttpUtil.post(endpoint, layout);
+      if (!response?.success) throw new Error(response?.msg);
+      return InboundLayoutSchema.parse(response.obj);
+    },
+    onSuccess: (layout) => queryClient.setQueryData(queryKey, layout),
+    onError: () => void queryClient.invalidateQueries({ queryKey }),
+  });
+  return {
+    layout: query.data,
+    saving: mutation.isPending,
+    save: (groups: InboundGroup[]) => {
+      if (query.data && !mutation.isPending) mutation.mutate({ ...query.data, groups });
+    },
+  };
+}
+
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (from < 0 || from >= items.length || to < 0 || to >= items.length || from === to) {
+    return items;
+  }
+  const next = [...items];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
+export function assignInbounds(groups: InboundGroup[], groupId: string, ids: number[]) {
+  const moving = new Set(ids);
+  return groups.map((group) => {
+    const remaining = group.inboundIds.filter((id) => !moving.has(id));
+    if (group.id === groupId) remaining.push(...ids);
+    return { ...group, inboundIds: remaining };
+  });
+}

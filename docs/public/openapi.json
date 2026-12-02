@@ -4115,6 +4115,50 @@
         ],
         "type": "object"
       },
+      "InboundLayout": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/InboundLayoutGroup"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "example": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "groups",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "InboundLayoutGroup": {
+        "properties": {
+          "id": {
+            "example": "ungrouped",
+            "type": "string"
+          },
+          "inboundIds": {
+            "example": "1,2",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Europe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "inboundIds",
+          "name"
+        ],
+        "type": "object"
+      },
       "InboundOption": {
         "properties": {
           "awgServer": {
@@ -6977,6 +7021,104 @@
                       "clientStats": []
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/layout": {
+      "get": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Read inbound groups and their subscription order for the current panel owner.",
+        "operationId": "get_panel_api_inbounds_layout",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/InboundLayout"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "groups": [
+                      {
+                        "id": "ungrouped",
+                        "inboundIds": "1,2",
+                        "name": "Europe"
+                      }
+                    ],
+                    "revision": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Save the ordered groups and inbounds. Send the revision from GET; stale revisions are rejected.",
+        "operationId": "post_panel_api_inbounds_layout",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboundLayout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/InboundLayout"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "groups": [
+                      {
+                        "id": "ungrouped",
+                        "inboundIds": "1,2",
+                        "name": "Europe"
+                      }
+                    ],
+                    "revision": 1
+                  }
                 }
               }
             }

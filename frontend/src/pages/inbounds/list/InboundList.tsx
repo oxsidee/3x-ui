@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react';
+import { useCallback, useMemo, useState, type DragEvent, type Key } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,6 +7,7 @@ import {
   Checkbox,
   Dropdown,
   Input,
+  Modal,
   Select,
   Space,
   Switch,
@@ -25,15 +26,26 @@ import {
   InfoCircleOutlined,
   DeleteOutlined,
   SearchOutlined,
+  FolderOpenOutlined,
+  EditOutlined,
 } from '@ant-design/icons';
 
-import { HttpUtil } from '@/utils';
+import { HttpUtil, RandomUtil } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 
 import { buildRowActionsMenu } from './RowActions';
 import { useInboundColumns } from './useInboundColumns';
 import { buildHostRemarksByInboundId, formatHostRemarksLabel } from './helpers';
 import InboundStatsModal from './InboundStatsModal';
+import InboundOrderHandle from './InboundOrderHandle';
+import {
+  assignInbounds,
+  moveItem,
+  service,
+  ungrouped,
+  useInboundLayout,
+  type InboundGroup,
+} from './useInboundLayout';
 import type { DBInboundRecord, GeneralAction, InboundListProps, RowAction } from './types';
 import './InboundList.css';
 
@@ -71,6 +83,11 @@ export default function InboundList({
   // Node filter (#4997): 'all' shows everything, 0 is the local-panel
   // sentinel (inbounds without a nodeId), otherwise a node id. Session-only.
   const [nodeFilter, setNodeFilter] = useState<number | 'all'>('all');
+  const [groupFilter, setGroupFilter] = useState('all');
+  const [showService, setShowService] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const [editGroup, setEditGroup] = useState<{ id?: string; name: string } | null>(null);
+  const { layout, saving, save } = useInboundLayout();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const searchParam = searchParams.get('search');
@@ -136,8 +153,40 @@ export default function InboundList({
   );
 
   const hasAnySubSortIndex = useMemo(
-    () => dbInbounds.some((i) => (i.subSortIndex ?? 1) !== 1),
-    [dbInbounds],
+    () => !layout?.revision && dbInbounds.some((i) => (i.subSortIndex ?? 1) !== 1),
+    [dbInbounds, layout?.revision],
+  );
+
+  const groups = useMemo(() => {
+    const stored = layout?.groups ?? [{ id: ungrouped, name: '', inboundIds: [] }];
+    const currentIds = new Set(dbInbounds.map((inbound) => inbound.id));
+    const assigned = new Set(stored.flatMap((group) => group.inboundIds));
+    const remaining = dbInbounds
+      .filter((inbound) => !assigned.has(inbound.id))
+      .sort((a, b) => a.subSortIndex - b.subSortIndex || a.id - b.id)
+      .map((inbound) => inbound.id);
+    return stored.map((group) => {
+      const inboundIds = group.inboundIds.filter((id) => currentIds.has(id));
+      if (group.id === ungrouped) inboundIds.push(...remaining);
+      return { ...group, inboundIds };
+    });
+  }, [dbInbounds, layout]);
+
+  const groupName = (group: InboundGroup) =>
+    group.id === ungrouped
+      ? t('pages.inbounds.layout.ungrouped')
+      : group.id === service
+        ? t('pages.inbounds.layout.service')
+        : group.name;
+
+  const groupOptions = groups.map((group) => ({ value: group.id, label: groupName(group) }));
+  const visibleById = new Map(visibleInbounds.map((inbound) => [inbound.id, inbound]));
+  const displayedGroups = groups.filter(
+    (group) =>
+      (group.id !== service || showService) && (groupFilter === 'all' || group.id === groupFilter),
+  );
+  const displayedIDs = displayedGroups.flatMap((group) =>
+    group.inboundIds.filter((id) => visibleById.has(id)),
   );
 
   const toggleSelect = useCallback((id: number, checked: boolean) => {
@@ -149,17 +198,11 @@ export default function InboundList({
     });
   }, []);
 
-  const selectAll = useCallback(
-    (checked: boolean) => {
-      setSelectedRowKeys(checked ? visibleInbounds.map((i) => i.id) : []);
-    },
-    [visibleInbounds],
-  );
+  const selectAll = (checked: boolean) => setSelectedRowKeys(checked ? displayedIDs : []);
 
   const allSelected =
-    visibleInbounds.length > 0 && selectedRowKeys.length === visibleInbounds.length;
-  const someSelected =
-    selectedRowKeys.length > 0 && selectedRowKeys.length < visibleInbounds.length;
+    displayedIDs.length > 0 && displayedIDs.every((id) => selectedRowKeys.includes(id));
+  const someSelected = !allSelected && displayedIDs.some((id) => selectedRowKeys.includes(id));
 
   const handleBulkDelete = useCallback(async () => {
     const ok = await onBulkDelete(selectedRowKeys);
@@ -187,9 +230,96 @@ export default function InboundList({
   );
 
   const paginationFor = (rows: DBInboundRecord[]) => {
+    if (ordering) return false as const;
     const size = pageSize > 0 ? pageSize : rows.length || 1;
     return { pageSize: size, showSizeChanger: false, hideOnSinglePage: true };
   };
+
+  const groupIndex = (id: string) => groups.findIndex((group) => group.id === id);
+  const moveGroup = (from: string, to: number) => {
+    const next = moveItem(groups, groupIndex(from), to);
+    if (next !== groups) save(next);
+  };
+
+  const moveInbound = (group: InboundGroup, id: number, to: number) => {
+    const next = moveItem(group.inboundIds, group.inboundIds.indexOf(id), to);
+    if (next !== group.inboundIds) {
+      save(groups.map((item) => (item.id === group.id ? { ...item, inboundIds: next } : item)));
+    }
+  };
+
+  const dragType = (group?: InboundGroup) =>
+    group ? `application/x-inbound-${group.id}` : 'application/x-inbound-group';
+  const startDrag = (event: DragEvent, value: string, group?: InboundGroup) => {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData(dragType(group), value);
+  };
+  const allowDrop = (event: DragEvent, group?: InboundGroup) => {
+    if (!saving && event.dataTransfer.types.includes(dragType(group))) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    }
+  };
+
+  const moveMenu = (ids: number[], exclude?: string) => ({
+    items: groupOptions
+      .filter((option) => option.value !== exclude)
+      .map((option) => ({
+        key: option.value,
+        label: option.label,
+      })),
+    onClick: ({ key }: { key: string }) => {
+      save(assignInbounds(groups, key, ids));
+      setSelectedRowKeys([]);
+    },
+  });
+
+  const rowControls = (group: InboundGroup, record: DBInboundRecord) => (
+    <Space size={2}>
+      {ordering && (
+        <InboundOrderHandle
+          label={t('pages.inbounds.layout.move')}
+          targetSelector="[data-order-inbound]"
+          disabled={saving}
+          onDrag={(event) => startDrag(event, String(record.id), group)}
+          onTarget={(target) => {
+            if (target.dataset.orderParent === group.id) {
+              moveInbound(
+                group,
+                record.id,
+                group.inboundIds.indexOf(Number(target.dataset.orderInbound)),
+              );
+            }
+          }}
+          onStep={(offset) =>
+            moveInbound(group, record.id, group.inboundIds.indexOf(record.id) + offset)
+          }
+        />
+      )}
+      {!!layout && (
+        <Dropdown trigger={['click']} menu={moveMenu([record.id], group.id)} disabled={saving}>
+          <Button
+            type="text"
+            size="small"
+            icon={<FolderOpenOutlined aria-hidden />}
+            aria-label={t('pages.inbounds.layout.assign')}
+          />
+        </Dropdown>
+      )}
+    </Space>
+  );
+
+  const inboundTarget = (group: InboundGroup, id: number) => ({
+    'data-order-inbound': id,
+    'data-order-parent': group.id,
+    onDragOver: (event: DragEvent) => allowDrop(event, group),
+    onDrop: (event: DragEvent) => {
+      const source = event.dataTransfer.getData(dragType(group));
+      if (!source || saving) return;
+      event.preventDefault();
+      moveInbound(group, Number(source), group.inboundIds.indexOf(id));
+    },
+  });
 
   const generalActionsMenu: MenuProps = {
     items: [
@@ -217,11 +347,128 @@ export default function InboundList({
     onClick: ({ key }) => onGeneralAction(key as GeneralAction),
   };
 
+  const renderRows = (rows: DBInboundRecord[], group: InboundGroup) =>
+    isMobile ? (
+      <div className="inbound-cards">
+        {rows.length === 0 ? (
+          <div className="card-empty">
+            <ImportOutlined aria-hidden style={{ fontSize: 28, opacity: 0.5 }} />
+            <div>{t('noData')}</div>
+          </div>
+        ) : (
+          <>
+            {rows.map((record) => (
+              <div
+                key={record.id}
+                {...inboundTarget(group, record.id)}
+                className={`inbound-card${selectedRowKeys.includes(record.id) ? ' is-selected' : ''}`}
+              >
+                <div className="card-head">
+                  <Checkbox
+                    checked={selectedRowKeys.includes(record.id)}
+                    onChange={(e) => toggleSelect(record.id, e.target.checked)}
+                  />
+                  <span className="card-id">#{record.id}</span>
+                  <span className="tag-name">
+                    <span className="inbound-remark">{record.remark}</span>
+                    <HostRemarksSuffix remarks={hostRemarksByInboundId.get(record.id) ?? []} />
+                  </span>
+                  <div className="card-actions">
+                    {rowControls(group, record)}
+                    <Tooltip title={t('pages.inbounds.inboundInfo')}>
+                      <InfoCircleOutlined
+                        className="row-action-trigger"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('pages.inbounds.inboundInfo')}
+                        onClick={() => setStatsRecord(record)}
+                        onKeyDown={activateOnKey(() => setStatsRecord(record))}
+                      />
+                    </Tooltip>
+                    <Switch
+                      aria-label={t('pages.inbounds.enable')}
+                      checked={record.enable}
+                      size="small"
+                      onChange={(next) => onSwitchEnable(record, next)}
+                    />
+                    <Dropdown
+                      trigger={['click']}
+                      placement="bottomRight"
+                      menu={{
+                        items: buildRowActionsMenu({
+                          record,
+                          subEnable,
+                          t,
+                          isMobile: true,
+                          hasClients: (clientCount[record.id]?.clients || 0) > 0,
+                        }),
+                        onClick: ({ key }) =>
+                          onRowAction({ key: key as RowAction, dbInbound: record }),
+                      }}
+                    >
+                      <Button
+                        type="text"
+                        size="small"
+                        className="row-action-trigger"
+                        icon={<MoreOutlined aria-hidden />}
+                        aria-label={t('more')}
+                      />
+                    </Dropdown>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    ) : (
+      <Table
+        columns={[
+          ...(layout
+            ? [
+                {
+                  key: 'layout',
+                  width: ordering ? 72 : 40,
+                  render: (_: unknown, record: DBInboundRecord) => rowControls(group, record),
+                },
+              ]
+            : []),
+          ...columns.map((column) => (ordering ? { ...column, sorter: undefined } : column)),
+        ]}
+        onRow={(record) => inboundTarget(group, record.id)}
+        dataSource={rows}
+        rowKey={(r) => r.id}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys: Key[]) =>
+            setSelectedRowKeys((current) => [
+              ...current.filter((id) => !rows.some((row) => row.id === id)),
+              ...keys.filter(
+                (key): key is number =>
+                  typeof key === 'number' && rows.some((row) => row.id === key),
+              ),
+            ]),
+        }}
+        pagination={paginationFor(rows)}
+        scroll={{ x: tableScrollX + (ordering ? 72 : 40) }}
+        style={{ marginTop: 10 }}
+        size="small"
+        locale={{
+          emptyText: (
+            <div className="card-empty">
+              <ImportOutlined aria-hidden style={{ fontSize: 32, marginBottom: 8 }} />
+              <div>{t('noData')}</div>
+            </div>
+          ),
+        }}
+      />
+    );
+
   return (
     <Card
       hoverable
       title={
-        <Space>
+        <Space wrap>
           <Button
             type="primary"
             onClick={onAddInbound}
@@ -259,8 +506,56 @@ export default function InboundList({
             style={{ maxWidth: isMobile ? 110 : 200 }}
             aria-label={t('search')}
           />
+          {layout && (
+            <>
+              <Select
+                value={groupFilter}
+                aria-label={t('pages.inbounds.layout.groups')}
+                onChange={(value) => {
+                  setGroupFilter(value);
+                  if (value === service) setShowService(true);
+                  setSelectedRowKeys([]);
+                }}
+                options={[
+                  { value: 'all', label: t('pages.inbounds.layout.groups') },
+                  ...groupOptions,
+                ]}
+              />
+              <Checkbox
+                checked={showService}
+                onChange={(event) => {
+                  setShowService(event.target.checked);
+                  if (!event.target.checked && groupFilter === service) setGroupFilter('all');
+                  setSelectedRowKeys([]);
+                }}
+              >
+                {t('pages.inbounds.layout.includeService')}
+              </Checkbox>
+              <Button
+                icon={<PlusOutlined aria-hidden />}
+                disabled={saving}
+                onClick={() => setEditGroup({ name: '' })}
+              >
+                {t('pages.inbounds.layout.create')}
+              </Button>
+              <Button
+                type={ordering ? 'primary' : 'default'}
+                aria-pressed={ordering}
+                onClick={() => setOrdering(!ordering)}
+              >
+                {t('pages.inbounds.layout.order')}
+              </Button>
+            </>
+          )}
           {selectedRowKeys.length > 0 && (
             <>
+              {layout && (
+                <Dropdown trigger={['click']} menu={moveMenu(selectedRowKeys)} disabled={saving}>
+                  <Button icon={<FolderOpenOutlined aria-hidden />}>
+                    {t('pages.inbounds.layout.assign')}
+                  </Button>
+                </Dropdown>
+              )}
               <Tag
                 color="blue"
                 closable
@@ -282,114 +577,124 @@ export default function InboundList({
         </Space>
       }
     >
-      <Space orientation="vertical" style={{ width: '100%' }}>
-        {isMobile ? (
-          <div className="inbound-cards">
-            {visibleInbounds.length === 0 ? (
-              <div className="card-empty">
-                <ImportOutlined aria-hidden style={{ fontSize: 28, opacity: 0.5 }} />
-                <div>{t('noData')}</div>
-              </div>
-            ) : (
-              <>
-                <div className="card-bulk-bar">
-                  <Checkbox
-                    checked={allSelected}
-                    indeterminate={someSelected}
-                    onChange={(e) => selectAll(e.target.checked)}
-                  >
-                    {t('pages.inbounds.selectAll')}
-                  </Checkbox>
-                  {selectedRowKeys.length > 0 && (
-                    <span className="bulk-count">{selectedRowKeys.length}</span>
-                  )}
-                </div>
-                {visibleInbounds.map((record) => (
-                  <div
-                    key={record.id}
-                    className={`inbound-card${selectedRowKeys.includes(record.id) ? ' is-selected' : ''}`}
-                  >
-                    <div className="card-head">
-                      <Checkbox
-                        checked={selectedRowKeys.includes(record.id)}
-                        onChange={(e) => toggleSelect(record.id, e.target.checked)}
-                      />
-                      <span className="card-id">#{record.id}</span>
-                      <span className="tag-name">
-                        <span className="inbound-remark">{record.remark}</span>
-                        <HostRemarksSuffix remarks={hostRemarksByInboundId.get(record.id) ?? []} />
-                      </span>
-                      <div className="card-actions">
-                        <Tooltip title={t('pages.inbounds.inboundInfo')}>
-                          <InfoCircleOutlined
-                            className="row-action-trigger"
-                            role="button"
-                            tabIndex={0}
-                            aria-label={t('pages.inbounds.inboundInfo')}
-                            onClick={() => setStatsRecord(record)}
-                            onKeyDown={activateOnKey(() => setStatsRecord(record))}
-                          />
-                        </Tooltip>
-                        <Switch
-                          aria-label={t('pages.inbounds.enable')}
-                          checked={record.enable}
-                          size="small"
-                          onChange={(next) => onSwitchEnable(record, next)}
-                        />
-                        <Dropdown
-                          trigger={['click']}
-                          placement="bottomRight"
-                          menu={{
-                            items: buildRowActionsMenu({
-                              record,
-                              subEnable,
-                              t,
-                              isMobile: true,
-                              hasClients: (clientCount[record.id]?.clients || 0) > 0,
-                            }),
-                            onClick: ({ key }) =>
-                              onRowAction({ key: key as RowAction, dbInbound: record }),
-                          }}
-                        >
-                          <Button
-                            type="text"
-                            size="small"
-                            className="row-action-trigger"
-                            icon={<MoreOutlined aria-hidden />}
-                            aria-label={t('more')}
-                          />
-                        </Dropdown>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </>
+      <Space orientation="vertical" className="inbound-layout">
+        {isMobile && displayedIDs.length > 0 && (
+          <div className="card-bulk-bar">
+            <Checkbox
+              checked={allSelected}
+              indeterminate={someSelected}
+              onChange={(e) => selectAll(e.target.checked)}
+            >
+              {t('pages.inbounds.selectAll')}
+            </Checkbox>
+            {selectedRowKeys.length > 0 && (
+              <span className="bulk-count">{selectedRowKeys.length}</span>
             )}
           </div>
-        ) : (
-          <Table
-            columns={columns}
-            dataSource={visibleInbounds}
-            rowKey={(r) => r.id}
-            rowSelection={{
-              selectedRowKeys,
-              onChange: (keys: Key[]) => setSelectedRowKeys(keys as number[]),
-            }}
-            pagination={paginationFor(visibleInbounds)}
-            scroll={{ x: tableScrollX }}
-            style={{ marginTop: 10 }}
-            size="small"
-            locale={{
-              emptyText: (
-                <div className="card-empty">
-                  <ImportOutlined aria-hidden style={{ fontSize: 32, marginBottom: 8 }} />
-                  <div>{t('noData')}</div>
-                </div>
-              ),
-            }}
-          />
         )}
+        {displayedGroups.map((group) => {
+          const rows = group.inboundIds.flatMap((id) => {
+            const row = visibleById.get(id);
+            return row ? [row] : [];
+          });
+          return (
+            <section key={group.id} className="inbound-layout-group">
+              {(groups.length > 2 || group.id !== ungrouped || ordering) && (
+                <div
+                  className="inbound-layout-heading"
+                  data-order-group={group.id}
+                  onDragOver={(event) => allowDrop(event)}
+                  onDrop={(event) => {
+                    const source = event.dataTransfer.getData(dragType());
+                    if (!source || saving) return;
+                    event.preventDefault();
+                    moveGroup(source, groupIndex(group.id));
+                  }}
+                >
+                  {ordering && (
+                    <InboundOrderHandle
+                      label={t('pages.inbounds.layout.moveGroup')}
+                      targetSelector="[data-order-group]"
+                      disabled={saving}
+                      onDrag={(event) => startDrag(event, group.id)}
+                      onTarget={(target) =>
+                        moveGroup(group.id, groupIndex(target.dataset.orderGroup ?? ''))
+                      }
+                      onStep={(offset) => moveGroup(group.id, groupIndex(group.id) + offset)}
+                    />
+                  )}
+                  <strong>{groupName(group)}</strong>
+                  {group.id !== ungrouped && group.id !== service && (
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<EditOutlined aria-hidden />}
+                      aria-label={t('pages.inbounds.layout.edit')}
+                      onClick={() => setEditGroup({ id: group.id, name: group.name })}
+                    />
+                  )}
+                </div>
+              )}
+              {renderRows(rows, group)}
+            </section>
+          );
+        })}
       </Space>
+
+      <Modal
+        open={editGroup !== null}
+        title={t(editGroup?.id ? 'pages.inbounds.layout.edit' : 'pages.inbounds.layout.create')}
+        onCancel={() => setEditGroup(null)}
+        okButtonProps={{ disabled: !editGroup?.name.trim() || saving }}
+        onOk={() => {
+          if (!editGroup?.name.trim()) return;
+          const name = editGroup.name.trim();
+          save(
+            editGroup.id
+              ? groups.map((group) => (group.id === editGroup.id ? { ...group, name } : group))
+              : [
+                  ...groups,
+                  { id: RandomUtil.randomSeq(24, { type: 'hex' }), name, inboundIds: [] },
+                ],
+          );
+          setEditGroup(null);
+        }}
+        footer={(_, { OkBtn, CancelBtn }) => (
+          <Space>
+            {editGroup?.id && (
+              <Button
+                danger
+                onClick={() => {
+                  const group = groups.find((item) => item.id === editGroup.id);
+                  if (!group) return;
+                  save(
+                    assignInbounds(groups, ungrouped, group.inboundIds).filter(
+                      (item) => item.id !== group.id,
+                    ),
+                  );
+                  if (groupFilter === group.id) setGroupFilter('all');
+                  setEditGroup(null);
+                }}
+              >
+                {t('delete')}
+              </Button>
+            )}
+            <CancelBtn />
+            <OkBtn />
+          </Space>
+        )}
+      >
+        <Input
+          autoFocus
+          maxLength={80}
+          aria-label={t('pages.inbounds.layout.name')}
+          placeholder={t('pages.inbounds.layout.name')}
+          value={editGroup?.name ?? ''}
+          onChange={(event) =>
+            setEditGroup((current) => current && { ...current, name: event.target.value })
+          }
+        />
+      </Modal>
 
       <InboundStatsModal
         open={isMobile && !!statsRecord}

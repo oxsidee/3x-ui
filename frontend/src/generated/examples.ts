@@ -1106,6 +1106,21 @@ export const EXAMPLES: Record<string, unknown> = {
     "sortOrder": 0,
     "xver": 0
   },
+  "InboundLayout": {
+    "groups": [
+      {
+        "id": "ungrouped",
+        "inboundIds": "1,2",
+        "name": "Europe"
+      }
+    ],
+    "revision": 1
+  },
+  "InboundLayoutGroup": {
+    "id": "ungrouped",
+    "inboundIds": "1,2",
+    "name": "Europe"
+  },
   "InboundOption": {
     "awgServer": null,
     "enable": true,

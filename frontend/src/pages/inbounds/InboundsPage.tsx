@@ -47,6 +47,7 @@ const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 
 import { useInbounds } from './useInbounds';
 import { InboundList } from './list';
+import { useInboundLayout } from './list/useInboundLayout';
 import { LazyMount } from '@/components/utility';
 import PageHeading from '@/themes/iscreation/PageHeading';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
@@ -84,6 +85,7 @@ export default function InboundsPage() {
   const { t } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { isMobile } = useMediaQuery();
+  const { layout } = useInboundLayout();
 
   const {
     fetched,
@@ -833,6 +835,7 @@ export default function InboundsPage() {
             dbInbounds={dbInbounds}
             availableNodes={nodesList}
             availableNodesFetched={nodesFetched}
+            hasCustomSubscriptionOrder={!!layout?.revision}
           />
         </LazyMount>
         <LazyMount when={infoOpen}>

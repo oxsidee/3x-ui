@@ -928,6 +928,17 @@ export interface InboundFallback {
   xver: number;
 }
 
+export interface InboundLayout {
+  groups: InboundLayoutGroup[];
+  revision: number;
+}
+
+export interface InboundLayoutGroup {
+  id: string;
+  inboundIds: number[];
+  name: string;
+}
+
 export interface InboundOption {
   awgServer?: ServerSettings | null;
   enable: boolean;

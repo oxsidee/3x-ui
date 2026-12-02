@@ -102,6 +102,7 @@ type SubService struct {
 	hostsLoaded     map[int]bool
 	hostGroupOrders map[string]hostEntryOrder
 	hostsFirst      bool
+	layoutOrder     bool
 	sharedGroupSni  map[string]string
 	// clientGroupIDsByName and hostGroupsByClientGroup are loaded once per request;
 	// membership itself stays on clients.group_name.
@@ -187,6 +188,7 @@ func (s *SubService) PrepareForRequest(host string) {
 	s.hostsByInbound = nil
 	s.hostsLoaded = nil
 	s.hostGroupOrders = nil
+	s.layoutOrder = false
 	s.sharedGroupSni = nil
 	s.clientGroupIDsByName = nil
 	s.hostGroupsByClientGroup = nil
@@ -861,6 +863,9 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	}
 	inbounds, err := s.loadInboundsBySubId(subId)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.orderInboundsByLayout(inbounds); err != nil {
 		return nil, err
 	}
 	if err := s.loadSubscriptionHosts(inbounds); err != nil {

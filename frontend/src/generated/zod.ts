@@ -983,6 +983,19 @@ export const InboundFallbackSchema = z.object({
 });
 export type InboundFallback = z.infer<typeof InboundFallbackSchema>;
 
+export const InboundLayoutSchema = z.object({
+  groups: z.array(z.lazy(() => InboundLayoutGroupSchema)),
+  revision: z.number().int(),
+});
+export type InboundLayout = z.infer<typeof InboundLayoutSchema>;
+
+export const InboundLayoutGroupSchema = z.object({
+  id: z.string(),
+  inboundIds: z.array(z.number().int()),
+  name: z.string(),
+});
+export type InboundLayoutGroup = z.infer<typeof InboundLayoutGroupSchema>;
+
 export const InboundOptionSchema = z.object({
   awgServer: z.lazy(() => ServerSettingsSchema).nullable().optional(),
   enable: z.boolean(),

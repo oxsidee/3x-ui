@@ -4089,6 +4089,50 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "InboundLayout": {
+    "properties": {
+      "groups": {
+        "items": {
+          "$ref": "#/components/schemas/InboundLayoutGroup"
+        },
+        "type": "array"
+      },
+      "revision": {
+        "example": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "groups",
+      "revision"
+    ],
+    "type": "object"
+  },
+  "InboundLayoutGroup": {
+    "properties": {
+      "id": {
+        "example": "ungrouped",
+        "type": "string"
+      },
+      "inboundIds": {
+        "example": "1,2",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "name": {
+        "example": "Europe",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "inboundIds",
+      "name"
+    ],
+    "type": "object"
+  },
   "InboundOption": {
     "properties": {
       "awgServer": {

@@ -26,6 +26,8 @@ func run(root, outDir string) error {
 			StructAllow: setOf(
 				"User",
 				"Inbound",
+				"InboundLayout",
+				"InboundLayoutGroup",
 				"FallbackParentInfo",
 				"OutboundTraffics",
 				"InboundClientIps",

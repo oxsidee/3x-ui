@@ -194,6 +194,7 @@ interface InboundFormModalProps {
   dbInbounds: DBInbound[];
   availableNodes?: NodeRecord[];
   availableNodesFetched?: boolean;
+  hasCustomSubscriptionOrder?: boolean;
 }
 
 function buildAddModeValues(): InboundFormValues {
@@ -252,6 +253,7 @@ export default function InboundFormModal({
   dbInbounds,
   availableNodes,
   availableNodesFetched = true,
+  hasCustomSubscriptionOrder = false,
 }: InboundFormModalProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -772,13 +774,15 @@ export default function InboundFormModal({
         </>
       )}
 
-      <FormField
-        name="subSortIndex"
-        label={t('pages.inbounds.form.subSortIndex')}
-        tooltip={t('pages.inbounds.form.subSortIndexHelp')}
-      >
-        <InputNumber />
-      </FormField>
+      {!hasCustomSubscriptionOrder && (
+        <FormField
+          name="subSortIndex"
+          label={t('pages.inbounds.form.subSortIndex')}
+          tooltip={t('pages.inbounds.form.subSortIndexHelp')}
+        >
+          <InputNumber />
+        </FormField>
+      )}
 
       <FormField
         name="excludeFromSub"
