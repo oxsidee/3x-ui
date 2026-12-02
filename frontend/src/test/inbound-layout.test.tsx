@@ -79,10 +79,7 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     expect(screen.queryByText('Internal relay')).not.toBeInTheDocument();
     fireEvent.click(serviceFilter);
     expect(screen.getByText('Internal relay')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Subscription order' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.queryByRole('button', { name: 'Subscription order' })).not.toBeInTheDocument();
 
     const find = (selector: string) => {
       const target = container.querySelector<HTMLElement>(selector);
@@ -153,6 +150,17 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     );
     fireEvent.click(serviceFilter);
     expect(screen.queryByText('Spain')).not.toBeInTheDocument();
+
+    const addGroup = screen.getByRole('button', { name: 'Add group' });
+    await waitFor(() => expect(addGroup).toBeEnabled());
+    fireEvent.click(addGroup);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Group name' }), {
+      target: { value: 'New group' },
+    });
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    expect(await screen.findByText('New group')).toBeVisible();
+    expect(updates[3].groups.at(-1)).toMatchObject({ name: 'New group', inboundIds: [] });
   } finally {
     fetchMock.mockRestore();
   }

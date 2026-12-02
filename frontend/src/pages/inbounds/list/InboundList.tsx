@@ -85,10 +85,9 @@ export default function InboundList({
   const [nodeFilter, setNodeFilter] = useState<number | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [showService, setShowService] = useState(false);
-  const [orderEnabled, setOrderEnabled] = useState(true);
   const [editGroup, setEditGroup] = useState<{ id?: string; name: string } | null>(null);
   const { layout, saving, save } = useInboundLayout();
-  const ordering = !!layout && orderEnabled;
+  const ordering = !!layout;
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const searchParam = searchParams.get('search');
@@ -539,13 +538,6 @@ export default function InboundList({
               >
                 {t('pages.inbounds.layout.create')}
               </Button>
-              <Button
-                type={ordering ? 'primary' : 'default'}
-                aria-pressed={ordering}
-                onClick={() => setOrderEnabled(!orderEnabled)}
-              >
-                {t('pages.inbounds.layout.order')}
-              </Button>
             </>
           )}
           {selectedRowKeys.length > 0 && (
@@ -657,8 +649,11 @@ export default function InboundList({
                   ...groups,
                   { id: RandomUtil.randomSeq(24, { type: 'hex' }), name, inboundIds: [] },
                 ],
+            () => {
+              if (!editGroup.id) setGroupFilter('all');
+              setEditGroup(null);
+            },
           );
-          setEditGroup(null);
         }}
         footer={(_, { OkBtn, CancelBtn }) => (
           <Space>

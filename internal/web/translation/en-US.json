@@ -457,7 +457,6 @@
         "create": "Add group",
         "edit": "Edit group",
         "name": "Group name",
-        "order": "Subscription order",
         "move": "Move inbound (Up/Down)",
         "moveGroup": "Move group (Up/Down)",
         "assign": "Move to group",

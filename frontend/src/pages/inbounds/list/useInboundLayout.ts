@@ -37,8 +37,9 @@ export function useInboundLayout() {
   return {
     layout: query.data,
     saving: mutation.isPending,
-    save: (groups: InboundGroup[]) => {
-      if (query.data && !mutation.isPending) mutation.mutate({ ...query.data, groups });
+    save: (groups: InboundGroup[], onSuccess?: () => void) => {
+      if (query.data && !mutation.isPending)
+        mutation.mutate({ ...query.data, groups }, { onSuccess });
     },
   };
 }
