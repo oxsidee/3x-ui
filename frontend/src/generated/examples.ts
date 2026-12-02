@@ -1109,16 +1109,22 @@ export const EXAMPLES: Record<string, unknown> = {
   "InboundLayout": {
     "groups": [
       {
-        "id": "ungrouped",
-        "inboundIds": "1,2",
+        "id": "europe",
+        "inboundIds": [
+          1,
+          2
+        ],
         "name": "Europe"
       }
     ],
     "revision": 1
   },
   "InboundLayoutGroup": {
-    "id": "ungrouped",
-    "inboundIds": "1,2",
+    "id": "europe",
+    "inboundIds": [
+      1,
+      2
+    ],
     "name": "Europe"
   },
   "InboundOption": {

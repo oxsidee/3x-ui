@@ -6,9 +6,9 @@ const (
 )
 
 type InboundLayoutGroup struct {
-	ID         string `json:"id" example:"ungrouped"`
+	ID         string `json:"id" example:"europe"`
 	Name       string `json:"name" example:"Europe"`
-	InboundIDs []int  `json:"inboundIds" example:"1,2"`
+	InboundIDs []int  `json:"inboundIds" example:"[1,2]"`
 }
 
 type InboundLayout struct {

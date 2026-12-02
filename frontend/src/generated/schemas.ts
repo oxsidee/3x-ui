@@ -4111,11 +4111,14 @@ export const SCHEMAS: Record<string, unknown> = {
   "InboundLayoutGroup": {
     "properties": {
       "id": {
-        "example": "ungrouped",
+        "example": "europe",
         "type": "string"
       },
       "inboundIds": {
-        "example": "1,2",
+        "example": [
+          1,
+          2
+        ],
         "items": {
           "type": "integer"
         },

@@ -4137,11 +4137,14 @@
       "InboundLayoutGroup": {
         "properties": {
           "id": {
-            "example": "ungrouped",
+            "example": "europe",
             "type": "string"
           },
           "inboundIds": {
-            "example": "1,2",
+            "example": [
+              1,
+              2
+            ],
             "items": {
               "type": "integer"
             },
@@ -7059,8 +7062,11 @@
                   "obj": {
                     "groups": [
                       {
-                        "id": "ungrouped",
-                        "inboundIds": "1,2",
+                        "id": "europe",
+                        "inboundIds": [
+                          1,
+                          2
+                        ],
                         "name": "Europe"
                       }
                     ],
@@ -7112,8 +7118,11 @@
                   "obj": {
                     "groups": [
                       {
-                        "id": "ungrouped",
-                        "inboundIds": "1,2",
+                        "id": "europe",
+                        "inboundIds": [
+                          1,
+                          2
+                        ],
                         "name": "Europe"
                       }
                     ],
