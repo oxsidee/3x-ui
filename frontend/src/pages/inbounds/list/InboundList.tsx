@@ -8,6 +8,7 @@ import {
   Dropdown,
   Input,
   Modal,
+  Popconfirm,
   Select,
   Space,
   Switch,
@@ -246,6 +247,15 @@ export default function InboundList({
     if (next !== group.inboundIds) {
       save(groups.map((item) => (item.id === group.id ? { ...item, inboundIds: next } : item)));
     }
+  };
+
+  const removeGroup = (group: InboundGroup) => {
+    const updated = assignInbounds(groups, ungrouped, group.inboundIds).filter(
+      (item) => item.id !== group.id,
+    );
+    save(updated, () => {
+      if (groupFilter === group.id) setGroupFilter('all');
+    });
   };
 
   const dragType = (group?: InboundGroup) =>
@@ -618,13 +628,31 @@ export default function InboundList({
                   )}
                   <strong>{groupName(group)}</strong>
                   {group.id !== ungrouped && group.id !== service && (
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<EditOutlined aria-hidden />}
-                      aria-label={t('pages.inbounds.layout.edit')}
-                      onClick={() => setEditGroup({ id: group.id, name: group.name })}
-                    />
+                    <>
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined aria-hidden />}
+                        aria-label={t('pages.inbounds.layout.edit')}
+                        onClick={() => setEditGroup({ id: group.id, name: group.name })}
+                      />
+                      <Popconfirm
+                        title={t('pages.inbounds.layout.delete')}
+                        description={t('pages.inbounds.layout.deleteHelp')}
+                        okText={t('delete')}
+                        okButtonProps={{ danger: true }}
+                        onConfirm={() => removeGroup(group)}
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          danger
+                          disabled={saving}
+                          icon={<DeleteOutlined aria-hidden />}
+                          aria-label={t('pages.inbounds.layout.delete')}
+                        />
+                      </Popconfirm>
+                    </>
                   )}
                 </div>
               )}
@@ -655,30 +683,6 @@ export default function InboundList({
             },
           );
         }}
-        footer={(_, { OkBtn, CancelBtn }) => (
-          <Space>
-            {editGroup?.id && (
-              <Button
-                danger
-                onClick={() => {
-                  const group = groups.find((item) => item.id === editGroup.id);
-                  if (!group) return;
-                  save(
-                    assignInbounds(groups, ungrouped, group.inboundIds).filter(
-                      (item) => item.id !== group.id,
-                    ),
-                  );
-                  if (groupFilter === group.id) setGroupFilter('all');
-                  setEditGroup(null);
-                }}
-              >
-                {t('delete')}
-              </Button>
-            )}
-            <CancelBtn />
-            <OkBtn />
-          </Space>
-        )}
       >
         <Input
           autoFocus

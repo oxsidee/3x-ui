@@ -161,6 +161,22 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
     expect(await screen.findByText('New group')).toBeVisible();
     expect(updates[3].groups.at(-1)).toMatchObject({ name: 'New group', inboundIds: [] });
+
+    const removeGroup = within(find('[data-order-group="public"]')).getByRole('button', {
+      name: 'Delete group',
+    });
+    await waitFor(() => expect(removeGroup).toBeEnabled());
+    fireEvent.click(removeGroup);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(find('[data-order-inbound="2"]')).toHaveAttribute('data-order-parent', 'ungrouped'),
+    );
+    expect(container.querySelector('[data-order-group="public"]')).not.toBeInTheDocument();
+    expect(updates[4].groups).toEqual([
+      { ...layout.groups[2], inboundIds: [4, 1] },
+      { ...layout.groups[1], inboundIds: [3, 2] },
+      updates[3].groups.at(-1),
+    ]);
   } finally {
     fetchMock.mockRestore();
   }

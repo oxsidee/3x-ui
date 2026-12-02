@@ -456,6 +456,8 @@
         "includeService": "Include service inbounds",
         "create": "Add group",
         "edit": "Edit group",
+        "delete": "Delete group",
+        "deleteHelp": "Inbounds will move to Ungrouped.",
         "name": "Group name",
         "move": "Move inbound (Up/Down)",
         "moveGroup": "Move group (Up/Down)",
