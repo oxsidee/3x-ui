@@ -85,9 +85,10 @@ export default function InboundList({
   const [nodeFilter, setNodeFilter] = useState<number | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [showService, setShowService] = useState(false);
-  const [ordering, setOrdering] = useState(false);
+  const [orderEnabled, setOrderEnabled] = useState(true);
   const [editGroup, setEditGroup] = useState<{ id?: string; name: string } | null>(null);
   const { layout, saving, save } = useInboundLayout();
+  const ordering = !!layout && orderEnabled;
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const searchParam = searchParams.get('search');
@@ -541,7 +542,7 @@ export default function InboundList({
               <Button
                 type={ordering ? 'primary' : 'default'}
                 aria-pressed={ordering}
-                onClick={() => setOrdering(!ordering)}
+                onClick={() => setOrderEnabled(!orderEnabled)}
               >
                 {t('pages.inbounds.layout.order')}
               </Button>

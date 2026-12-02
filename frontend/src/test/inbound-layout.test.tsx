@@ -6,11 +6,11 @@ import { expect, it, vi } from 'vitest';
 import InboundList from '@/pages/inbounds/list/InboundList';
 import type { DBInboundRecord } from '@/pages/inbounds/list/types';
 import type { InboundLayout } from '@/pages/inbounds/list/useInboundLayout';
-import { HttpUtil, Msg } from '@/utils';
 
 import { renderWithProviders } from './test-utils';
 
-it('saves group and inbound drag order and hides service rows until selected', async () => {
+it('sends JSON for reordering and moving an inbound to the service group', async () => {
+  vi.restoreAllMocks();
   const layout: InboundLayout = {
     revision: 1,
     groups: [
@@ -19,11 +19,20 @@ it('saves group and inbound drag order and hides service rows until selected', a
       { id: 'service', name: '', inboundIds: [4] },
     ],
   };
-  const get = vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', layout));
-  const post = vi.spyOn(HttpUtil, 'post').mockImplementation(async (url, data) => {
-    if (url !== '/panel/api/inbounds/layout') return new Msg(true, '', {});
-    const submitted = data as InboundLayout;
-    return new Msg(true, '', { ...submitted, revision: submitted.revision + 1 });
+  let saved = layout;
+  const updates: InboundLayout[] = [];
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (String(url) === '/csrf-token') return Response.json({ success: true, obj: 'test-csrf' });
+    if (String(url) !== '/panel/api/inbounds/layout')
+      return Response.json({ success: true, obj: {} });
+    if (init?.method !== 'POST') return Response.json({ success: true, obj: saved });
+    if (!new Headers(init.headers).get('Content-Type')?.startsWith('application/json')) {
+      return Response.json({ success: false, msg: 'request body failed validation' });
+    }
+    const submitted = JSON.parse(String(init.body)) as InboundLayout;
+    updates.push(submitted);
+    saved = { ...submitted, revision: submitted.revision + 1 };
+    return Response.json({ success: true, obj: saved });
   });
   const rows: DBInboundRecord[] = ['Spain', 'Switzerland', 'Netherlands', 'Internal relay'].map(
     (remark, index) => ({
@@ -70,7 +79,10 @@ it('saves group and inbound drag order and hides service rows until selected', a
     expect(screen.queryByText('Internal relay')).not.toBeInTheDocument();
     fireEvent.click(serviceFilter);
     expect(screen.getByText('Internal relay')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Subscription order' }));
+    expect(screen.getByRole('button', { name: 'Subscription order' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     const find = (selector: string) => {
       const target = container.querySelector<HTMLElement>(selector);
@@ -96,7 +108,7 @@ it('saves group and inbound drag order and hides service rows until selected', a
       find('[data-order-inbound="1"]'),
     );
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/panel/api/inbounds/layout', {
+      expect(updates[0]).toEqual({
         ...layout,
         groups: [{ ...layout.groups[0], inboundIds: [2, 1] }, ...layout.groups.slice(1)],
       }),
@@ -111,13 +123,37 @@ it('saves group and inbound drag order and hides service rows until selected', a
       find('[data-order-group="public"]'),
     );
     await waitFor(() =>
-      expect(post).toHaveBeenLastCalledWith('/panel/api/inbounds/layout', {
+      expect(updates[1]).toEqual({
         revision: 2,
         groups: [layout.groups[2], { ...layout.groups[0], inboundIds: [2, 1] }, layout.groups[1]],
       }),
     );
+    await waitFor(() => {
+      const move = within(find('[data-order-inbound="1"]')).getByRole('button', {
+        name: 'Move to group',
+      });
+      expect(move).toBeEnabled();
+    });
+    fireEvent.click(
+      within(find('[data-order-inbound="1"]')).getByRole('button', { name: 'Move to group' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Service' }));
+    await waitFor(() =>
+      expect(updates[2]).toEqual({
+        revision: 3,
+        groups: [
+          { ...layout.groups[2], inboundIds: [4, 1] },
+          { ...layout.groups[0], inboundIds: [2] },
+          layout.groups[1],
+        ],
+      }),
+    );
+    await waitFor(() =>
+      expect(find('[data-order-inbound="1"]')).toHaveAttribute('data-order-parent', 'service'),
+    );
+    fireEvent.click(serviceFilter);
+    expect(screen.queryByText('Spain')).not.toBeInTheDocument();
   } finally {
-    get.mockRestore();
-    post.mockRestore();
+    fetchMock.mockRestore();
   }
 }, 20000);

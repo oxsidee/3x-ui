@@ -25,7 +25,9 @@ export function useInboundLayout() {
   });
   const mutation = useMutation({
     mutationFn: async (layout: InboundLayout) => {
-      const response = await HttpUtil.post(endpoint, layout);
+      const response = await HttpUtil.post(endpoint, layout, {
+        headers: { 'Content-Type': 'application/json' },
+      });
       if (!response?.success) throw new Error(response?.msg);
       return InboundLayoutSchema.parse(response.obj);
     },
