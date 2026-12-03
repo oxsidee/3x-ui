@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { InboundLayoutSchema } from '@/generated/zod';
+import type { PointerRowDrop } from '@/hooks/usePointerRowReorder';
 import { HttpUtil } from '@/utils';
 
 export type InboundLayout = z.infer<typeof InboundLayoutSchema>;
@@ -37,6 +38,7 @@ export function useInboundLayout() {
   return {
     layout: query.data,
     saving: mutation.isPending,
+    pendingGroups: mutation.isPending ? mutation.variables?.groups : undefined,
     save: (groups: InboundGroup[], onSuccess?: () => void) => {
       if (query.data && !mutation.isPending)
         mutation.mutate({ ...query.data, groups }, { onSuccess });
@@ -51,6 +53,30 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
   const next = [...items];
   next.splice(to, 0, ...next.splice(from, 1));
   return next;
+}
+
+export function reorderInboundLayout(
+  groups: InboundGroup[],
+  { from, to, after }: PointerRowDrop<number | string>,
+): InboundGroup[] {
+  if (typeof from === 'string' && typeof to === 'string') {
+    return moveItem(
+      groups,
+      groups.findIndex((group) => group.id === from),
+      groups.findIndex((group) => group.id === to),
+    );
+  }
+  if (typeof from !== 'number' || typeof to !== 'number' || from === to) return groups;
+  const group = groups.find((item) => item.inboundIds.includes(from));
+  if (!group) return groups;
+  const source = group.inboundIds.indexOf(from);
+  const target = group.inboundIds.indexOf(to);
+  if (target < 0) return groups;
+  const destination = target + Number(after) - Number(source < target);
+  const inboundIds = moveItem(group.inboundIds, source, destination);
+  return inboundIds === group.inboundIds
+    ? groups
+    : groups.map((item) => (item.id === group.id ? { ...item, inboundIds } : item));
 }
 
 export function assignInbounds(groups: InboundGroup[], groupId: string, ids: number[]) {

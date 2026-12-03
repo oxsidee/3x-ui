@@ -452,7 +452,7 @@
         "groups": "All groups",
         "ungrouped": "Ungrouped",
         "service": "Service",
-        "includeService": "Include service inbounds",
+        "visibility": "Group visibility",
         "create": "Add group",
         "edit": "Edit group",
         "delete": "Delete group",

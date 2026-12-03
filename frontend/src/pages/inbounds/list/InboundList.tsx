@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type DragEvent, type Key } from 'react';
+import { useCallback, useMemo, useRef, useState, type Key } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +9,7 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Popover,
   Select,
   Space,
   Switch,
@@ -29,9 +30,11 @@ import {
   SearchOutlined,
   FolderOpenOutlined,
   EditOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 
 import { HttpUtil, RandomUtil } from '@/utils';
+import { usePointerRowReorder } from '@/hooks/usePointerRowReorder';
 import { activateOnKey } from '@/utils/a11y';
 
 import { buildRowActionsMenu } from './RowActions';
@@ -42,6 +45,7 @@ import InboundOrderHandle from './InboundOrderHandle';
 import {
   assignInbounds,
   moveItem,
+  reorderInboundLayout,
   service,
   ungrouped,
   useInboundLayout,
@@ -49,6 +53,20 @@ import {
 } from './useInboundLayout';
 import type { DBInboundRecord, GeneralAction, InboundListProps, RowAction } from './types';
 import './InboundList.css';
+
+const hiddenGroupsKey = 'x-ui.inbound-hidden-groups';
+
+function readHiddenGroups(): Set<string> {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(hiddenGroupsKey) ?? 'null');
+    if (Array.isArray(stored)) {
+      return new Set(stored.filter((id): id is string => typeof id === 'string'));
+    }
+  } catch {
+    return new Set([service]);
+  }
+  return new Set([service]);
+}
 
 function HostRemarksSuffix({ remarks }: { remarks: string[] }) {
   if (remarks.length === 0) return null;
@@ -85,9 +103,10 @@ export default function InboundList({
   // sentinel (inbounds without a nodeId), otherwise a node id. Session-only.
   const [nodeFilter, setNodeFilter] = useState<number | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState('all');
-  const [showService, setShowService] = useState(false);
+  const [hiddenGroups, setHiddenGroups] = useState(readHiddenGroups);
   const [editGroup, setEditGroup] = useState<{ id?: string; name: string } | null>(null);
-  const { layout, saving, save } = useInboundLayout();
+  const { layout, saving, pendingGroups, save } = useInboundLayout();
+  const listRef = useRef<HTMLDivElement>(null);
   const ordering = !!layout;
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -181,14 +200,45 @@ export default function InboundList({
         : group.name;
 
   const groupOptions = groups.map((group) => ({ value: group.id, label: groupName(group) }));
+  const { drag, onPointerDown } = usePointerRowReorder<number | string>({
+    containerRef: listRef,
+    disabled: !ordering || saving,
+    preview: true,
+    rowSelector: (from) =>
+      typeof from === 'number' ? '[data-order-inbound]' : '[data-order-group]',
+    getRowKey: (target, from) => {
+      if (typeof from === 'string') return target.dataset.orderGroup ?? null;
+      const owner = groups.find((group) => group.inboundIds.includes(from));
+      return owner?.id === target.dataset.orderParent ? Number(target.dataset.orderInbound) : null;
+    },
+    isNoop: (drop) => reorderInboundLayout(groups, drop) === groups,
+    onDrop: (drop) => save(reorderInboundLayout(groups, drop)),
+  });
+  const orderedGroups =
+    drag?.to != null
+      ? reorderInboundLayout(groups, { ...drag, to: drag.to })
+      : (pendingGroups ?? groups);
   const visibleById = new Map(visibleInbounds.map((inbound) => [inbound.id, inbound]));
-  const displayedGroups = groups.filter(
-    (group) =>
-      (group.id !== service || showService) && (groupFilter === 'all' || group.id === groupFilter),
+  const displayedGroups = orderedGroups.filter(
+    (group) => !hiddenGroups.has(group.id) && (groupFilter === 'all' || group.id === groupFilter),
   );
   const displayedIDs = displayedGroups.flatMap((group) =>
     group.inboundIds.filter((id) => visibleById.has(id)),
   );
+
+  const setGroupVisible = (id: string, shown: boolean) => {
+    const updated = new Set(hiddenGroups);
+    if (shown) updated.delete(id);
+    else updated.add(id);
+    setHiddenGroups(updated);
+    if (!shown && groupFilter === id) setGroupFilter('all');
+    setSelectedRowKeys([]);
+    try {
+      localStorage.setItem(hiddenGroupsKey, JSON.stringify([...updated]));
+    } catch {
+      return;
+    }
+  };
 
   const toggleSelect = useCallback((id: number, checked: boolean) => {
     setSelectedRowKeys((prev) => {
@@ -258,19 +308,6 @@ export default function InboundList({
     });
   };
 
-  const dragType = (group?: InboundGroup) =>
-    group ? `application/x-inbound-${group.id}` : 'application/x-inbound-group';
-  const startDrag = (event: DragEvent, value: string, group?: InboundGroup) => {
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData(dragType(group), value);
-  };
-  const allowDrop = (event: DragEvent, group?: InboundGroup) => {
-    if (!saving && event.dataTransfer.types.includes(dragType(group))) {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-    }
-  };
-
   const moveMenu = (ids: number[], exclude?: string) => ({
     items: groupOptions
       .filter((option) => option.value !== exclude)
@@ -289,18 +326,8 @@ export default function InboundList({
       {ordering && (
         <InboundOrderHandle
           label={t('pages.inbounds.layout.move')}
-          targetSelector="[data-order-inbound]"
           disabled={saving}
-          onDrag={(event) => startDrag(event, String(record.id), group)}
-          onTarget={(target) => {
-            if (target.dataset.orderParent === group.id) {
-              moveInbound(
-                group,
-                record.id,
-                group.inboundIds.indexOf(Number(target.dataset.orderInbound)),
-              );
-            }
-          }}
+          onPointerDown={(event) => onPointerDown(record.id, event)}
           onStep={(offset) =>
             moveInbound(group, record.id, group.inboundIds.indexOf(record.id) + offset)
           }
@@ -322,13 +349,7 @@ export default function InboundList({
   const inboundTarget = (group: InboundGroup, id: number) => ({
     'data-order-inbound': id,
     'data-order-parent': group.id,
-    onDragOver: (event: DragEvent) => allowDrop(event, group),
-    onDrop: (event: DragEvent) => {
-      const source = event.dataTransfer.getData(dragType(group));
-      if (!source || saving) return;
-      event.preventDefault();
-      moveInbound(group, Number(source), group.inboundIds.indexOf(id));
-    },
+    className: drag?.from === id ? 'inbound-layout-dragging' : '',
   });
 
   const generalActionsMenu: MenuProps = {
@@ -371,7 +392,7 @@ export default function InboundList({
               <div
                 key={record.id}
                 {...inboundTarget(group, record.id)}
-                className={`inbound-card${selectedRowKeys.includes(record.id) ? ' is-selected' : ''}`}
+                className={`inbound-card${selectedRowKeys.includes(record.id) ? ' is-selected' : ''}${drag?.from === record.id ? ' inbound-layout-dragging' : ''}`}
               >
                 <div className="card-head">
                   <Checkbox
@@ -523,24 +544,34 @@ export default function InboundList({
                 aria-label={t('pages.inbounds.layout.groups')}
                 onChange={(value) => {
                   setGroupFilter(value);
-                  if (value === service) setShowService(true);
                   setSelectedRowKeys([]);
                 }}
                 options={[
                   { value: 'all', label: t('pages.inbounds.layout.groups') },
-                  ...groupOptions,
+                  ...groupOptions.filter(({ value }) => !hiddenGroups.has(value)),
                 ]}
               />
-              <Checkbox
-                checked={showService}
-                onChange={(event) => {
-                  setShowService(event.target.checked);
-                  if (!event.target.checked && groupFilter === service) setGroupFilter('all');
-                  setSelectedRowKeys([]);
-                }}
+              <Popover
+                trigger="click"
+                placement="bottomLeft"
+                content={
+                  <Space orientation="vertical" className="inbound-layout-visibility">
+                    {groupOptions.map(({ value, label }) => (
+                      <Checkbox
+                        key={value}
+                        checked={!hiddenGroups.has(value)}
+                        onChange={(event) => setGroupVisible(value, event.target.checked)}
+                      >
+                        {label}
+                      </Checkbox>
+                    ))}
+                  </Space>
+                }
               >
-                {t('pages.inbounds.layout.includeService')}
-              </Checkbox>
+                <Button icon={<EyeOutlined aria-hidden />}>
+                  {t('pages.inbounds.layout.visibility')}
+                </Button>
+              </Popover>
               <Button
                 icon={<PlusOutlined aria-hidden />}
                 disabled={saving}
@@ -580,7 +611,7 @@ export default function InboundList({
         </Space>
       }
     >
-      <Space orientation="vertical" className="inbound-layout">
+      <Space orientation="vertical" className="inbound-layout" ref={listRef}>
         {isMobile && displayedIDs.length > 0 && (
           <div className="card-bulk-bar">
             <Checkbox
@@ -601,28 +632,18 @@ export default function InboundList({
             return row ? [row] : [];
           });
           return (
-            <section key={group.id} className="inbound-layout-group">
+            <section
+              key={group.id}
+              className={`inbound-layout-group${drag?.from === group.id ? ' inbound-layout-dragging' : ''}`}
+              data-order-group={group.id}
+            >
               {(groups.length > 2 || group.id !== ungrouped || ordering) && (
-                <div
-                  className="inbound-layout-heading"
-                  data-order-group={group.id}
-                  onDragOver={(event) => allowDrop(event)}
-                  onDrop={(event) => {
-                    const source = event.dataTransfer.getData(dragType());
-                    if (!source || saving) return;
-                    event.preventDefault();
-                    moveGroup(source, groupIndex(group.id));
-                  }}
-                >
+                <div className="inbound-layout-heading">
                   {ordering && (
                     <InboundOrderHandle
                       label={t('pages.inbounds.layout.moveGroup')}
-                      targetSelector="[data-order-group]"
                       disabled={saving}
-                      onDrag={(event) => startDrag(event, group.id)}
-                      onTarget={(target) =>
-                        moveGroup(group.id, groupIndex(target.dataset.orderGroup ?? ''))
-                      }
+                      onPointerDown={(event) => onPointerDown(group.id, event)}
                       onStep={(offset) => moveGroup(group.id, groupIndex(group.id) + offset)}
                     />
                   )}

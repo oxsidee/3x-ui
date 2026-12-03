@@ -7,10 +7,13 @@ import InboundList from '@/pages/inbounds/list/InboundList';
 import type { DBInboundRecord } from '@/pages/inbounds/list/types';
 import type { InboundLayout } from '@/pages/inbounds/list/useInboundLayout';
 
+import { installPointerEvents, pointAt } from './pointer-events';
 import { renderWithProviders } from './test-utils';
 
-it('sends JSON for reordering and moving an inbound to the service group', async () => {
+it('previews drag order and saves only committed layout changes', async () => {
   vi.restoreAllMocks();
+  installPointerEvents();
+  localStorage.removeItem('x-ui.inbound-hidden-groups');
   const layout: InboundLayout = {
     revision: 1,
     groups: [
@@ -75,11 +78,21 @@ it('sends JSON for reordering and moving an inbound to the service group', async
         />
       </MemoryRouter>,
     );
-    const serviceFilter = await screen.findByRole('checkbox', { name: 'Include service inbounds' });
+    const toggleGroup = async (name: string) => {
+      const button = await screen.findByRole('button', { name: 'Group visibility' });
+      if (!screen.queryByRole('checkbox', { name })) fireEvent.click(button);
+      fireEvent.click(await screen.findByRole('checkbox', { name }));
+      fireEvent.click(button);
+    };
+    await screen.findByRole('button', { name: 'Group visibility' });
     expect(screen.queryByText('Internal relay')).not.toBeInTheDocument();
-    fireEvent.click(serviceFilter);
+    await toggleGroup('Service');
     expect(screen.getByText('Internal relay')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Subscription order' })).not.toBeInTheDocument();
+    await toggleGroup('Public');
+    expect(screen.queryByText('Spain')).not.toBeInTheDocument();
+    await toggleGroup('Public');
+    expect(screen.getByText('Spain')).toBeVisible();
+    expect(updates).toEqual([]);
 
     const find = (selector: string) => {
       const target = container.querySelector<HTMLElement>(selector);
@@ -87,23 +100,32 @@ it('sends JSON for reordering and moving an inbound to the service group', async
       return target;
     };
     const drag = (source: HTMLElement, target: HTMLElement) => {
-      const values = new Map<string, string>();
-      const dataTransfer = {
-        setData: (key: string, value: string) => values.set(key, value),
-        getData: (key: string) => values.get(key) ?? '',
-        get types() {
-          return [...values.keys()];
-        },
-      };
-      fireEvent.dragStart(source, { dataTransfer });
-      fireEvent.dragOver(target, { dataTransfer });
-      fireEvent.drop(target, { dataTransfer });
+      pointAt(target);
+      fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientY: 0 });
+      fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: 32 });
+    };
+    const drop = (source: HTMLElement) => {
+      pointAt(source);
+      fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 32 });
     };
 
-    drag(
-      within(find('[data-order-inbound="2"]')).getByRole('button', { name: /^Move inbound/ }),
+    const dragSecondRow = () =>
+      drag(
+        within(find('[data-order-inbound="2"]')).getByRole('button', { name: /^Move inbound/ }),
+        find('[data-order-inbound="1"]'),
+      );
+    dragSecondRow();
+    expect(find('[data-order-inbound="2"]').nextElementSibling).toBe(
       find('[data-order-inbound="1"]'),
     );
+    expect(updates).toEqual([]);
+    fireEvent.pointerCancel(document, { pointerId: 1 });
+    expect(find('[data-order-inbound="1"]').nextElementSibling).toBe(
+      find('[data-order-inbound="2"]'),
+    );
+    expect(updates).toEqual([]);
+    dragSecondRow();
+    drop(find('[data-order-inbound="2"]'));
     await waitFor(() =>
       expect(updates[0]).toEqual({
         ...layout,
@@ -119,6 +141,13 @@ it('sends JSON for reordering and moving an inbound to the service group', async
       within(find('[data-order-group="service"]')).getByRole('button', { name: /^Move group/ }),
       find('[data-order-group="public"]'),
     );
+    expect(
+      [...container.querySelectorAll<HTMLElement>('[data-order-group]')].map(
+        (group) => group.dataset.orderGroup,
+      ),
+    ).toEqual(['service', 'public', 'ungrouped']);
+    expect(updates).toHaveLength(1);
+    drop(find('[data-order-group="service"]'));
     await waitFor(() =>
       expect(updates[1]).toEqual({
         revision: 2,
@@ -148,7 +177,7 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     await waitFor(() =>
       expect(find('[data-order-inbound="1"]')).toHaveAttribute('data-order-parent', 'service'),
     );
-    fireEvent.click(serviceFilter);
+    await toggleGroup('Service');
     expect(screen.queryByText('Spain')).not.toBeInTheDocument();
 
     const addGroup = screen.getByRole('button', { name: 'Add group' });
@@ -159,7 +188,7 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     });
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
-    expect(await screen.findByText('New group')).toBeVisible();
+    expect(await within(container).findByText('New group', { selector: 'strong' })).toBeVisible();
     expect(updates[3].groups.at(-1)).toMatchObject({ name: 'New group', inboundIds: [] });
 
     const removeGroup = within(find('[data-order-group="public"]')).getByRole('button', {
@@ -179,5 +208,7 @@ it('sends JSON for reordering and moving an inbound to the service group', async
     ]);
   } finally {
     fetchMock.mockRestore();
+    vi.unstubAllGlobals();
+    localStorage.removeItem('x-ui.inbound-hidden-groups');
   }
 }, 20000);

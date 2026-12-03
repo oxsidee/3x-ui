@@ -231,3 +231,12 @@
 .inbound-order-handle:active {
   cursor: grabbing;
 }
+
+.inbound-layout-dragging {
+  opacity: 0.65;
+}
+
+.inbound-layout-visibility {
+  max-height: 280px;
+  overflow: auto;
+}

@@ -15,10 +15,25 @@ interface PointerRowDrag<TKey extends string | number> {
 
 interface PointerRowReorderOptions<TKey extends string | number> {
   containerRef: RefObject<HTMLElement | null>;
-  getRowKey: (row: HTMLElement) => TKey | null;
+  getRowKey: (row: HTMLElement, from: TKey) => TKey | null;
+  rowSelector?: (from: TKey) => string;
+  preview?: boolean;
   disabled?: boolean;
   isNoop?: (drop: PointerRowDrop<TKey>) => boolean;
   onDrop: (drop: PointerRowDrop<TKey>) => void;
+}
+
+function findScrollParent(start: HTMLElement | null, doc: Document) {
+  for (let parent = start; parent; parent = parent.parentElement) {
+    const overflow = doc.defaultView?.getComputedStyle(parent).overflowY;
+    if (
+      (overflow === 'auto' || overflow === 'scroll') &&
+      parent.scrollHeight > parent.clientHeight
+    ) {
+      return parent;
+    }
+  }
+  return doc.scrollingElement;
 }
 
 // Rows expose data-row-key; consumers retain their own insertion and persistence rules.
@@ -48,28 +63,58 @@ export function usePointerRowReorder<TKey extends string | number>(
     const pointerId = event.pointerId;
     const startY = event.clientY;
     let active = false;
+    let lastDrop: PointerRowDrop<TKey> | null = null;
+    const view = doc.defaultView;
+    const scroller = current.preview ? findScrollParent(current.containerRef.current, doc) : null;
+    let pointer: PointerEvent | null = null;
+    let scrollFrame = 0;
 
     const targetAt = (e: PointerEvent): PointerRowDrop<TKey> | null => {
+      const config = latest.current;
       const row = doc
         .elementFromPoint(e.clientX, e.clientY)
-        ?.closest<HTMLElement>('[data-row-key]');
-      const config = latest.current;
+        ?.closest<HTMLElement>(config.rowSelector?.(from) ?? '[data-row-key]');
       if (!row || !config.containerRef.current?.contains(row)) return null;
-      const to = config.getRowKey(row);
+      const to = config.getRowKey(row, from);
       if (to === null) return null;
+      if (config.preview && from === to) return lastDrop;
       const rect = row.getBoundingClientRect();
       return { from, to, after: e.clientY > rect.top + rect.height / 2 };
+    };
+    const updatePreview = (e: PointerEvent) => {
+      lastDrop = targetAt(e);
+      setDrag(lastDrop ?? { from, to: null, after: false });
+    };
+    const scrollOnEdge = () => {
+      scrollFrame = 0;
+      if (!pointer || !scroller || !view || scroller.scrollHeight <= scroller.clientHeight) return;
+      const bounds = scroller === doc.scrollingElement ? null : scroller.getBoundingClientRect();
+      const top = Math.max(0, bounds?.top ?? 0);
+      const bottom = Math.min(view.innerHeight, bounds?.bottom ?? view.innerHeight);
+      const edge = 40;
+      const offset =
+        pointer.clientY < top + edge
+          ? pointer.clientY - (top + edge)
+          : Math.max(0, pointer.clientY - (bottom - edge));
+      const previous = scroller.scrollTop;
+      scroller.scrollTop += Math.max(-18, Math.min(18, offset));
+      if (scroller.scrollTop === previous) return;
+      updatePreview(pointer);
+      scrollFrame = view.requestAnimationFrame(scrollOnEdge);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pointerId || (!active && Math.abs(e.clientY - startY) < 5)) return;
       active = true;
-      setDrag(targetAt(e) ?? { from, to: null, after: false });
+      pointer = e;
+      updatePreview(e);
+      if (!scrollFrame && scroller && view) scrollFrame = view.requestAnimationFrame(scrollOnEdge);
     };
     const cleanup = () => {
       doc.removeEventListener('pointermove', move);
       doc.removeEventListener('pointerup', up);
       doc.removeEventListener('pointercancel', cancel);
       handle.removeEventListener('lostpointercapture', cancel);
+      if (scrollFrame) view?.cancelAnimationFrame(scrollFrame);
       cleanupRef.current = null;
       try {
         if (handle.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
@@ -97,11 +142,13 @@ export function usePointerRowReorder<TKey extends string | number>(
     doc.addEventListener('pointermove', move);
     doc.addEventListener('pointerup', up);
     doc.addEventListener('pointercancel', cancel);
-    handle.addEventListener('lostpointercapture', cancel);
-    try {
-      handle.setPointerCapture?.(pointerId);
-    } catch {
-      // Detached handles and synthetic pointers may not support capture.
+    if (!current.preview) {
+      handle.addEventListener('lostpointercapture', cancel);
+      try {
+        handle.setPointerCapture?.(pointerId);
+      } catch {
+        return;
+      }
     }
   }, []);
 
