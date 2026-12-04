@@ -12,7 +12,7 @@ import {
   type CascadePlan,
 } from '@/schemas/cascade';
 import WizardFrame from './WizardFrame';
-import SshAccessField from './SshAccessField';
+import SshAccessField, { SshJumpField } from './SshAccessField';
 import PlanView from './PlanView';
 import JobView from './JobView';
 
@@ -268,10 +268,14 @@ export default function AddNodeWizard({ open, overview, onClose }: AddNodeWizard
               </FormField>
               <SshAccessField
                 defaults={{ name: request.name, host: request.address }}
-                onPick={(host) => {
+                onPick={(host, id) => {
                   if (host) methods.setValue('address', host);
+                  if (id === methods.getValues('sshJumpAccessId')) {
+                    methods.resetField('sshJumpAccessId');
+                  }
                 }}
               />
+              <SshJumpField targetId={request.sshAccessId} />
               <Row gutter={12}>
                 <Col xs={24} sm={16}>
                   <FormField name="address" label={t('pages.cascade.fields.address')} required>

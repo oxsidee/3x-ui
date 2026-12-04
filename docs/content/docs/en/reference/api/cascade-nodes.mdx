@@ -16,13 +16,15 @@ _openapi:
       title: 'State of the current or last node operation: steps, warnings and log.'
       url: '#state-of-the-current-or-last-node-operation-steps-warnings-and-log'
     - depth: 2
-      title: Preview what adding a node would change, without changing anything.
-      url: '#preview-what-adding-a-node-would-change-without-changing-anything'
+      title: Preview what adding a node would change, including the optional SSH jump
+        access.
+      url: '#preview-what-adding-a-node-would-change-including-the-optional-ssh-jump-access'
     - depth: 2
       title: Install the panel on a server over SSH and join it to the cascade as a
-        copy of the template node. Runs as a background job; repeating it after
-        a failure is safe.
-      url: '#install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-runs-as-a-background-job-repeating-it-after-a-failure-is-safe'
+        copy of the template node. Set sshJumpAccessId to use a saved SSH access
+        as a jump host. Runs as a background job; repeating it after a failure
+        is safe.
+      url: '#install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-set-sshjumpaccessid-to-use-a-saved-ssh-access-as-a-jump-host-runs-as-a-background-job-repeating-it-after-a-failure-is-safe'
     - depth: 2
       title: Preview what removing a node would change.
       url: '#preview-what-removing-a-node-would-change'
@@ -73,12 +75,14 @@ _openapi:
         id: discovered-cascade-node-roles-inbound-exits-and-configuration-problems-reads-the-xray-template-of-every-enabled-node
       - content: 'State of the current or last node operation: steps, warnings and log.'
         id: state-of-the-current-or-last-node-operation-steps-warnings-and-log
-      - content: Preview what adding a node would change, without changing anything.
-        id: preview-what-adding-a-node-would-change-without-changing-anything
+      - content: Preview what adding a node would change, including the optional SSH
+          jump access.
+        id: preview-what-adding-a-node-would-change-including-the-optional-ssh-jump-access
       - content: Install the panel on a server over SSH and join it to the cascade as a
-          copy of the template node. Runs as a background job; repeating it
-          after a failure is safe.
-        id: install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-runs-as-a-background-job-repeating-it-after-a-failure-is-safe
+          copy of the template node. Set sshJumpAccessId to use a saved SSH
+          access as a jump host. Runs as a background job; repeating it after a
+          failure is safe.
+        id: install-the-panel-on-a-server-over-ssh-and-join-it-to-the-cascade-as-a-copy-of-the-template-node-set-sshjumpaccessid-to-use-a-saved-ssh-access-as-a-jump-host-runs-as-a-background-job-repeating-it-after-a-failure-is-safe
       - content: Preview what removing a node would change.
         id: preview-what-removing-a-node-would-change
       - content: Remove a node and everything that routes to it. Runs as a background

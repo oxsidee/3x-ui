@@ -118,6 +118,7 @@ export const AddNodeFormSchema = z.object({
   name: filled('pages.cascade.fields.required'),
   connectionName: z.string().trim(),
   sshAccessId: z.number().int().positive('pages.cascade.fields.required'),
+  sshJumpAccessId: z.number().int().positive().optional(),
   address: filled('pages.cascade.fields.required'),
   panelPort: z.number().int().min(1).max(65535),
   bridgeNodeIds: z.array(z.number()),

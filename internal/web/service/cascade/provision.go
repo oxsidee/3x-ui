@@ -23,12 +23,13 @@ var nodeUninstallScript []byte
 const provisionTimeout = 15 * time.Minute
 
 type ProvisionRequest struct {
-	SshAccessID int
-	Address     string
-	PanelPort   int
-	OpenPorts   []int
-	ConnectVia  string
-	ChangePort  bool
+	SshAccessID     int
+	SshJumpAccessID int
+	Address         string
+	PanelPort       int
+	OpenPorts       []int
+	ConnectVia      string
+	ChangePort      bool
 }
 
 type ProvisionResult struct {
@@ -92,6 +93,10 @@ func connectSsh(ctx context.Context, accessID int, address, via string, log func
 	if err != nil {
 		return nil, "", nil, err
 	}
+	return connectTargetSsh(ctx, target, via, log)
+}
+
+func connectTargetSsh(ctx context.Context, target *SshTarget, via string, log func(string)) (*SshSession, string, func(), error) {
 	session, err := DialSsh(ctx, target, "")
 	if err == nil {
 		log("ssh: connected to " + target.Address())
@@ -117,6 +122,25 @@ func connectSsh(ctx context.Context, accessID int, address, via string, log func
 	}, nil
 }
 
+func connectProvisionSsh(ctx context.Context, target *SshTarget, req ProvisionRequest, log func(string)) (*SshSession, string, func(), error) {
+	if req.SshJumpAccessID == 0 {
+		return connectTargetSsh(ctx, target, req.ConnectVia, log)
+	}
+	jump, err := (&SshAccessService{}).Target(req.SshJumpAccessID, "")
+	if err != nil {
+		return nil, "", nil, fmt.Errorf("load SSH jump host: %w", err)
+	}
+	if jump.AccessID == target.AccessID || sameSshEndpoint(jump.Host, jump.Port, target.Host, target.Port) {
+		return nil, "", nil, errors.New("the SSH jump host must differ from the target server")
+	}
+	session, err := dialSshViaJump(ctx, target, jump)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	log("ssh: connected to " + target.Address() + " via SSH jump host " + jump.Address())
+	return session, "", session.Close, nil
+}
+
 func ProvisionNode(ctx context.Context, req ProvisionRequest, log func(string)) (*ProvisionResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, provisionTimeout)
 	defer cancel()
@@ -124,7 +148,7 @@ func ProvisionNode(ctx context.Context, req ProvisionRequest, log func(string)) 
 	if err != nil {
 		return nil, err
 	}
-	session, via, closeAll, err := connectSsh(ctx, req.SshAccessID, target.Host, req.ConnectVia, log)
+	session, via, closeAll, err := connectProvisionSsh(ctx, target, req, log)
 	if err != nil {
 		return nil, err
 	}

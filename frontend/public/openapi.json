@@ -19455,7 +19455,7 @@
         "tags": [
           "Cascade Nodes"
         ],
-        "summary": "Preview what adding a node would change, without changing anything.",
+        "summary": "Preview what adding a node would change, including the optional SSH jump access.",
         "operationId": "post_panel_api_cascade_planAdd",
         "requestBody": {
           "required": true,
@@ -19470,6 +19470,7 @@
                 "name": "FR-1",
                 "connectionName": "France",
                 "sshAccessId": 1,
+                "sshJumpAccessId": 2,
                 "address": "203.0.113.10",
                 "panelPort": 2053,
                 "bridgeNodeIds": [],
@@ -19506,7 +19507,7 @@
         "tags": [
           "Cascade Nodes"
         ],
-        "summary": "Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Runs as a background job; repeating it after a failure is safe.",
+        "summary": "Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Set sshJumpAccessId to use a saved SSH access as a jump host. Runs as a background job; repeating it after a failure is safe.",
         "operationId": "post_panel_api_cascade_add",
         "requestBody": {
           "required": true,
@@ -19521,6 +19522,7 @@
                 "name": "FR-1",
                 "connectionName": "France",
                 "sshAccessId": 1,
+                "sshJumpAccessId": 2,
                 "address": "203.0.113.10",
                 "panelPort": 2053,
                 "bridgeNodeIds": [],

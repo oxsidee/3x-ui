@@ -17,6 +17,8 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/net/proxy"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
 )
 
 const sshDialTimeout = 20 * time.Second
@@ -40,8 +42,17 @@ func (t *SshTarget) Address() string {
 	return net.JoinHostPort(t.Host, strconv.Itoa(t.Port))
 }
 
+func sameSshEndpoint(host string, port int, otherHost string, otherPort int) bool {
+	if port != otherPort {
+		return false
+	}
+	normalized, err := netsafe.NormalizeHost(otherHost)
+	return err == nil && strings.EqualFold(host, normalized)
+}
+
 type SshSession struct {
 	client *ssh.Client
+	jump   *SshSession
 	root   bool
 	sudo   string
 }
@@ -91,8 +102,6 @@ func (t *SshTarget) hostKeyCallback() ssh.HostKeyCallback {
 }
 
 func dialTCP(ctx context.Context, address, proxyURL string) (net.Conn, error) {
-	ctx, cancel := context.WithTimeout(ctx, sshDialTimeout)
-	defer cancel()
 	if proxyURL == "" {
 		return (&net.Dialer{}).DialContext(ctx, "tcp", address)
 	}
@@ -112,21 +121,48 @@ func dialTCP(ctx context.Context, address, proxyURL string) (net.Conn, error) {
 }
 
 func DialSsh(ctx context.Context, target *SshTarget, proxyURL string) (*SshSession, error) {
+	return dialSsh(ctx, target, func(ctx context.Context, address string) (net.Conn, error) {
+		return dialTCP(ctx, address, proxyURL)
+	})
+}
+
+func dialSshViaJump(ctx context.Context, target, jump *SshTarget) (*SshSession, error) {
+	jumpSession, err := DialSsh(ctx, jump, "")
+	if err != nil {
+		return nil, fmt.Errorf("SSH jump host %s: %w", jump.Address(), err)
+	}
+	session, err := dialSsh(ctx, target, func(ctx context.Context, address string) (net.Conn, error) {
+		return jumpSession.client.DialContext(ctx, "tcp", address)
+	})
+	if err != nil {
+		jumpSession.Close()
+		return nil, fmt.Errorf("via SSH jump host %s: %w", jump.Address(), err)
+	}
+	session.jump = jumpSession
+	return session, nil
+}
+
+func dialSsh(ctx context.Context, target *SshTarget, dial func(context.Context, string) (net.Conn, error)) (*SshSession, error) {
 	auth, err := target.authMethods()
 	if err != nil {
 		return nil, err
 	}
-	conn, err := dialTCP(ctx, target.Address(), proxyURL)
+	ctx, cancel := context.WithTimeout(ctx, sshDialTimeout)
+	defer cancel()
+	conn, err := dial(ctx, target.Address())
 	if err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", target.Address(), err)
 	}
-	_ = conn.SetDeadline(time.Now().Add(sshDialTimeout))
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	sshConn, channels, requests, err := ssh.NewClientConn(conn, target.Address(), &ssh.ClientConfig{
 		User:            target.Username,
 		Auth:            auth,
 		HostKeyCallback: target.hostKeyCallback(),
-		Timeout:         sshDialTimeout,
 	})
+	if !stop() {
+		_ = conn.Close()
+		return nil, fmt.Errorf("SSH login to %s: %w", target.Address(), ctx.Err())
+	}
 	if err != nil {
 		_ = conn.Close()
 		if errors.Is(err, errHostKeyChanged) {
@@ -134,7 +170,6 @@ func DialSsh(ctx context.Context, target *SshTarget, proxyURL string) (*SshSessi
 		}
 		return nil, fmt.Errorf("SSH login to %s: %w", target.Address(), err)
 	}
-	_ = conn.SetDeadline(time.Time{})
 	session := &SshSession{client: ssh.NewClient(sshConn, channels, requests), root: target.Username == "root", sudo: target.SudoPassword}
 	if session.sudo == "" && target.AuthType == AuthPassword {
 		session.sudo = target.Secret
@@ -145,6 +180,7 @@ func DialSsh(ctx context.Context, target *SshTarget, proxyURL string) (*SshSessi
 func (s *SshSession) Close() {
 	if s != nil && s.client != nil {
 		_ = s.client.Close()
+		s.jump.Close()
 	}
 }
 

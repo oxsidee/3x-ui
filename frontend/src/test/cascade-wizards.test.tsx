@@ -31,6 +31,14 @@ vi.mock('@/api/queries/useCascade', () => ({
         username: 'root',
         authType: 'password',
       },
+      {
+        id: 8,
+        name: 'jump-ru1',
+        host: '198.51.100.11',
+        port: 22,
+        username: 'operator',
+        authType: 'key',
+      },
     ],
   }),
 }));
@@ -71,8 +79,12 @@ function button(name: RegExp): HTMLButtonElement {
 }
 
 function pick(label: RegExp, option: RegExp) {
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
-  const item = Array.from(document.querySelectorAll('.ant-select-item-option')).find((node) =>
+  const select = screen.getByRole('combobox', { name: label });
+  fireEvent.mouseDown(select);
+  const popup = document
+    .getElementById(select.getAttribute('aria-controls') ?? '')
+    ?.closest('.ant-select-dropdown');
+  const item = Array.from(popup?.querySelectorAll('.ant-select-item-option') ?? []).find((node) =>
     option.test(node.textContent ?? ''),
   );
   if (!item) throw new Error(`option ${option} not found`);
@@ -81,7 +93,7 @@ function pick(label: RegExp, option: RegExp) {
 
 describe('cascade wizards', () => {
   it(
-    'sends the chosen bridge template and server when adding a node',
+    'sends the SSH jump host in both the plan and the installation request',
     { timeout: 10_000 },
     async () => {
       renderWithProviders(<AddNodeWizard open overview={overview} onClose={() => {}} />);
@@ -96,13 +108,16 @@ describe('cascade wizards', () => {
       fireEvent.change(screen.getByRole('textbox', { name: /Node name/ }), {
         target: { value: 'RU-2' },
       });
-      pick(/SSH access/, /ru2/);
+      pick(/^SSH access$/, /ru2/);
+      pick(/SSH jump host/, /jump-ru1/);
       expect(button(/Next$/).disabled).toBe(false);
       await act(async () => {
         fireEvent.click(button(/Next$/));
       });
 
-      expect(actions.planAdd).toHaveBeenCalledTimes(1);
+      expect(actions.planAdd).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ sshJumpAccessId: 8 }),
+      );
       expect(button(/Start$/).disabled).toBe(false);
       await act(async () => {
         fireEvent.click(button(/Start$/));
@@ -114,6 +129,7 @@ describe('cascade wizards', () => {
           templateNodeId: 2,
           name: 'RU-2',
           sshAccessId: 5,
+          sshJumpAccessId: 8,
           address: '203.0.113.20',
           panelPort: 2053,
         }),

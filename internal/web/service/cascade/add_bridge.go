@@ -170,7 +170,7 @@ func (e *Engine) runBridge(ctx context.Context, p *bridgePlan, report *Reporter)
 	req := p.request
 	report.Step(StepInstall)
 	prov, err := e.Provision(ctx, ProvisionRequest{
-		SshAccessID: req.SshAccessID, Address: req.Address, PanelPort: req.PanelPort,
+		SshAccessID: req.SshAccessID, SshJumpAccessID: req.SshJumpAccessID, Address: req.Address, PanelPort: req.PanelPort,
 		OpenPorts: p.openPorts(), ConnectVia: p.template.OutboundTag,
 	}, report.Log)
 	if err != nil {

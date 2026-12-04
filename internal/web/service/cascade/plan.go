@@ -43,6 +43,7 @@ type AddRequest struct {
 	Name            string `json:"name" form:"name"`
 	ConnectionName  string `json:"connectionName" form:"connectionName"`
 	SshAccessID     int    `json:"sshAccessId" form:"sshAccessId"`
+	SshJumpAccessID int    `json:"sshJumpAccessId,omitempty" form:"sshJumpAccessId"`
 	Address         string `json:"address" form:"address"`
 	PanelPort       int    `json:"panelPort" form:"panelPort"`
 	BridgeNodeIDs   []int  `json:"bridgeNodeIds" form:"bridgeNodeIds"`
@@ -206,12 +207,30 @@ func (e *Engine) checkCommon(s *Snapshot, req *AddRequest, plan *Plan) {
 	if req.PanelPort < 1 || req.PanelPort > 65535 {
 		plan.block("panelPortInvalid")
 	}
-	if req.SshAccessID == 0 {
+	accessService := &SshAccessService{}
+	var sshPort int
+	if req.SshAccessID <= 0 {
 		plan.block("sshRequired")
-	} else if access, err := (&SshAccessService{}).Get(req.SshAccessID); err != nil {
+	} else if access, err := accessService.Get(req.SshAccessID); err != nil {
 		plan.block("sshRequired")
-	} else if req.Address == "" {
-		req.Address = access.Host
+	} else {
+		sshPort = access.Port
+		if req.Address == "" {
+			req.Address = access.Host
+		}
+	}
+	if req.SshJumpAccessID != 0 {
+		jump, err := accessService.Get(req.SshJumpAccessID)
+		switch {
+		case req.SshJumpAccessID == req.SshAccessID:
+			plan.block("sshJumpSameTarget")
+		case err != nil || jump.Host == "":
+			plan.block("sshJumpUnavailable")
+		case sameSshEndpoint(jump.Host, jump.Port, req.Address, sshPort):
+			plan.block("sshJumpSameTarget")
+		default:
+			plan.action("sshJump", "jump", jump.Name)
+		}
 	}
 	if req.Address == "" {
 		plan.block("addressRequired")

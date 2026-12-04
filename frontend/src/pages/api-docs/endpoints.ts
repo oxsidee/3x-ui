@@ -3235,15 +3235,15 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/panel/api/cascade/planAdd',
-        summary: 'Preview what adding a node would change, without changing anything.',
-        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
+        summary: 'Preview what adding a node would change, including the optional SSH jump access.',
+        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"sshJumpAccessId":2,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
       },
       {
         method: 'POST',
         path: '/panel/api/cascade/add',
         summary:
-          'Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Runs as a background job; repeating it after a failure is safe.',
-        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
+          'Install the panel on a server over SSH and join it to the cascade as a copy of the template node. Set sshJumpAccessId to use a saved SSH access as a jump host. Runs as a background job; repeating it after a failure is safe.',
+        body: '{"role":"exit","templateNodeId":3,"name":"FR-1","connectionName":"France","sshAccessId":1,"sshJumpAccessId":2,"address":"203.0.113.10","panelPort":2053,"bridgeNodeIds":[],"extraInboundIds":[]}',
       },
       {
         method: 'POST',
