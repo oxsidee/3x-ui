@@ -250,6 +250,11 @@ export default function AppSidebar() {
         icon: <CloudServerOutlined aria-hidden />,
         label: t('pages.settings.subSettings'),
       },
+      {
+        key: '/settings#cdn-origin',
+        icon: <CloudServerOutlined aria-hidden />,
+        label: t('pages.settings.cdnOrigin.menu'),
+      },
     ];
     if (showSubFormats) {
       children.push({

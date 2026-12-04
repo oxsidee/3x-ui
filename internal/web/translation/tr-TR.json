@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Sertifika alınamadı"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "CDN web sitesi",
+        "node": "Kaynak düğümü",
+        "port": "HTTP kaynak portu",
+        "source": "CDN kaynağı {{address}}",
+        "host": "CDN alan adı",
+        "inbound": "XHTTP girişi",
+        "website": "Web sitesi adresi",
+        "stopped": "CDN kaynağı durduruldu",
+        "saved": "CDN kaynak ayarları kaydedildi"
+      },
       "defaultTag": "Varsayılan",
       "title": "Panel Ayarları",
       "save": "Kaydet",

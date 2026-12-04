@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/cdnorigin"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/mcp"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
@@ -32,9 +33,9 @@ type APIController struct {
 
 // NewAPIController creates a new APIController instance and initializes its routes.
 // router is the full engine; MCP tool calls re-enter it as ordinary API requests.
-func NewAPIController(g *gin.RouterGroup, router http.Handler) *APIController {
+func NewAPIController(g *gin.RouterGroup, router http.Handler, cdnOrigin *cdnorigin.Manager) *APIController {
 	a := &APIController{}
-	a.initRouter(g, router)
+	a.initRouter(g, router, cdnOrigin)
 	return a
 }
 
@@ -143,6 +144,7 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
+	"/cdn-origin":           {http.MethodGet: {}, http.MethodPost: {}},
 	"/server/updatePanel":   {http.MethodPost: {}},
 	"/setting/restartPanel": {http.MethodPost: {}},
 }
@@ -209,7 +211,7 @@ func relAPIPath(fullPath string) string {
 }
 
 // initRouter sets up the API routes for inbounds, server, and other endpoints.
-func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
+func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler, cdnOrigin *cdnorigin.Manager) {
 	// Main API group
 	api := g.Group("/panel/api")
 	api.Use(a.checkAPIAuth)
@@ -251,6 +253,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	NewSubBalancerController(api)
 
 	NewCascadeController(api)
+	newCdnOriginController(api, cdnOrigin)
 	// REALITY watch — spare targets and automatic replacement per REALITY inbound
 	NewRealityWatchController(api.Group("/realityWatch"))
 

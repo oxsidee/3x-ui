@@ -539,6 +539,34 @@ export const BulkExternalLinksResultSchema = z.object({
 });
 export type BulkExternalLinksResult = z.infer<typeof BulkExternalLinksResultSchema>;
 
+export const CdnOriginConfigSchema = z.object({
+  port: z.number().int(),
+  rules: z.array(z.lazy(() => CdnOriginRuleSchema)),
+});
+export type CdnOriginConfig = z.infer<typeof CdnOriginConfigSchema>;
+
+export const CdnOriginInboundSchema = z.object({
+  path: z.string(),
+  remark: z.string(),
+  tag: z.string(),
+});
+export type CdnOriginInbound = z.infer<typeof CdnOriginInboundSchema>;
+
+export const CdnOriginRuleSchema = z.object({
+  host: z.string(),
+  inboundTag: z.string(),
+  websiteUrl: z.string(),
+  xhttpPath: z.string().optional(),
+});
+export type CdnOriginRule = z.infer<typeof CdnOriginRuleSchema>;
+
+export const CdnOriginViewSchema = z.object({
+  config: z.lazy(() => CdnOriginConfigSchema),
+  inbounds: z.array(z.lazy(() => CdnOriginInboundSchema)),
+  running: z.boolean(),
+});
+export type CdnOriginView = z.infer<typeof CdnOriginViewSchema>;
+
 export const ClientSchema = z.object({
   adTag: z.string().optional(),
   allowedIPs: z.array(z.string()).optional(),

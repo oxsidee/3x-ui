@@ -28,6 +28,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/cronspec"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/cdnorigin"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/controller"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/job"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
@@ -120,6 +121,7 @@ func EmbeddedDist() embed.FS {
 type Server struct {
 	httpServer *http.Server
 	listener   net.Listener
+	cdnOrigin  cdnorigin.Manager
 
 	index *controller.IndexController
 	panel *controller.XUIController
@@ -266,7 +268,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 
 	s.index = controller.NewIndexController(g)
 	s.panel = controller.NewXUIController(g)
-	s.api = controller.NewAPIController(g, engine)
+	s.api = controller.NewAPIController(g, engine, &s.cdnOrigin)
 
 	// Initialize WebSocket hub
 	s.wsHub = websocket.NewHub()
@@ -668,6 +670,9 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		IdleTimeout:       120 * time.Second,
 	}
 
+	if err := s.cdnOrigin.Start(s.ctx); err != nil {
+		logger.Warning("start CDN origin server:", err)
+	}
 	go network.ServeHTTP(s.httpServer, listener, "Web server")
 
 	// Create event bus before startTask so jobs can use it
@@ -814,6 +819,7 @@ func (s *Server) StopPanelOnly() error {
 
 func (s *Server) stop(stopXray bool, stopTgBot bool) error {
 	s.cancel()
+	s.cdnOrigin.Close()
 	var err1 error
 	var err2 error
 	if s.httpServer != nil {

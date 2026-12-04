@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "无法获取证书"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "CDN 网站",
+        "node": "源站节点",
+        "port": "源站 HTTP 端口",
+        "source": "CDN 源站 {{address}}",
+        "host": "CDN 域名",
+        "inbound": "XHTTP 入站",
+        "website": "网站地址",
+        "stopped": "CDN 源站已停止",
+        "saved": "CDN 源站设置已保存"
+      },
       "defaultTag": "默认",
       "title": "面板设置",
       "save": "保存",

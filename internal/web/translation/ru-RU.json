@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Не удалось получить сертификат"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Сайт для CDN",
+        "node": "Нода-источник",
+        "port": "HTTP-порт источника",
+        "source": "Источник CDN {{address}}",
+        "host": "Домен CDN",
+        "inbound": "Вход XHTTP",
+        "website": "Адрес сайта",
+        "stopped": "Источник CDN остановлен",
+        "saved": "Настройки источника CDN сохранены"
+      },
       "defaultTag": "По умолчанию",
       "title": "Настройки",
       "save": "Сохранить",

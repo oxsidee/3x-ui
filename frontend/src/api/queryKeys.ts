@@ -31,6 +31,7 @@ export const keys = {
     all: () => ['settings', 'all'] as const,
     defaults: () => ['settings', 'defaults'] as const,
     factoryDefaults: () => ['settings', 'factoryDefaults'] as const,
+    cdnOrigin: (nodeId?: number) => ['settings', 'cdn-origin', nodeId] as const,
   },
   inbounds: {
     root: () => ['inbounds'] as const,

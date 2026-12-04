@@ -154,6 +154,10 @@ func run(root, outDir string) error {
 			StructAllow: setOf("TgBotCapabilities", "AttachJobStatus"),
 		},
 		{
+			Path:        resolveRel(root, "internal/web/cdnorigin"),
+			StructAllow: setOf("CdnOriginConfig", "CdnOriginRule", "CdnOriginView", "CdnOriginInbound"),
+		},
+		{
 			Path:        resolveRel(root, "internal/amneziawg"),
 			StructAllow: setOf("ServerSettings"),
 		},

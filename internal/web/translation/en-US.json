@@ -1485,6 +1485,17 @@
       "pinFetchFailed": "Could not fetch the certificate"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "CDN website",
+        "node": "Origin node",
+        "port": "HTTP origin port",
+        "source": "CDN origin {{address}}",
+        "host": "CDN domain",
+        "inbound": "XHTTP inbound",
+        "website": "Website address",
+        "stopped": "CDN origin is stopped",
+        "saved": "CDN origin settings saved"
+      },
       "defaultTag": "Default",
       "title": "Panel Settings",
       "save": "Save",

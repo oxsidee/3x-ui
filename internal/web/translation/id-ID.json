@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Tidak dapat mengambil sertifikat"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Situs CDN",
+        "node": "Node asal",
+        "port": "Port HTTP asal",
+        "source": "Asal CDN {{address}}",
+        "host": "Domain CDN",
+        "inbound": "Inbound XHTTP",
+        "website": "Alamat situs",
+        "stopped": "Asal CDN berhenti",
+        "saved": "Pengaturan asal CDN tersimpan"
+      },
       "defaultTag": "Bawaan",
       "title": "Pengaturan Panel",
       "save": "Simpan",

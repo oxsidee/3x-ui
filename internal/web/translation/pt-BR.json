@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Não foi possível obter o certificado"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Site para CDN",
+        "node": "Nó de origem",
+        "port": "Porta HTTP de origem",
+        "source": "Origem CDN {{address}}",
+        "host": "Domínio CDN",
+        "inbound": "Entrada XHTTP",
+        "website": "Endereço do site",
+        "stopped": "A origem CDN está parada",
+        "saved": "Configurações da origem CDN salvas"
+      },
       "defaultTag": "Padrão",
       "title": "Configurações do Painel",
       "save": "Salvar",

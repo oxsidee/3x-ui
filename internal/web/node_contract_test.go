@@ -20,6 +20,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/cdnorigin"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
@@ -323,6 +324,28 @@ func TestMasterNodeContract(t *testing.T) {
 					// No core binary here: only the node's own restart failure may come back.
 					if err := master.RestartXray(ctx); err != nil && !strings.Contains(err.Error(), "rebooting the Xray") {
 						return err
+					}
+					return nil
+				}, nil},
+				{"CDN origin changes require node administration", []string{"CdnOrigin"}, func() error {
+					config := &cdnorigin.CdnOriginConfig{Port: 8088, Rules: []cdnorigin.CdnOriginRule{}}
+					view, err := master.CdnOrigin(ctx, config)
+					if scope == model.ApiScopeNodeSync {
+						if err == nil || !strings.Contains(err.Error(), "HTTP 403") {
+							return fmt.Errorf("node-sync CDN origin write = %v, want HTTP 403", err)
+						}
+						refused := node.takeRefused()
+						if len(refused) != 1 || refused[0] != "POST /panel/api/cdn-origin -> 403" {
+							return fmt.Errorf("refused requests = %v", refused)
+						}
+						return nil
+					}
+					if err != nil || view.Config.Port != config.Port || view.Running {
+						return fmt.Errorf("CDN origin write returned %+v: %v", view, err)
+					}
+					view, err = master.CdnOrigin(ctx, nil)
+					if err != nil || view.Config.Port != config.Port || view.Running {
+						return fmt.Errorf("CDN origin read returned %+v: %v", view, err)
 					}
 					return nil
 				}, nil},

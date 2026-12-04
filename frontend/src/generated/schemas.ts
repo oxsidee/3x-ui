@@ -2147,6 +2147,96 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "CdnOriginConfig": {
+    "properties": {
+      "port": {
+        "example": 8088,
+        "type": "integer"
+      },
+      "rules": {
+        "items": {
+          "$ref": "#/components/schemas/CdnOriginRule"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "port",
+      "rules"
+    ],
+    "type": "object"
+  },
+  "CdnOriginInbound": {
+    "properties": {
+      "path": {
+        "example": "/media/hls/live",
+        "type": "string"
+      },
+      "remark": {
+        "example": "Spain",
+        "type": "string"
+      },
+      "tag": {
+        "example": "in-8080-tcp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "remark",
+      "tag"
+    ],
+    "type": "object"
+  },
+  "CdnOriginRule": {
+    "properties": {
+      "host": {
+        "example": "cdn.example.com",
+        "type": "string"
+      },
+      "inboundTag": {
+        "example": "in-8080-tcp",
+        "type": "string"
+      },
+      "websiteUrl": {
+        "example": "http://203.0.113.10:8081",
+        "type": "string"
+      },
+      "xhttpPath": {
+        "example": "/media/hls/live",
+        "type": "string"
+      }
+    },
+    "required": [
+      "host",
+      "inboundTag",
+      "websiteUrl"
+    ],
+    "type": "object"
+  },
+  "CdnOriginView": {
+    "properties": {
+      "config": {
+        "$ref": "#/components/schemas/CdnOriginConfig"
+      },
+      "inbounds": {
+        "items": {
+          "$ref": "#/components/schemas/CdnOriginInbound"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "config",
+      "inbounds",
+      "running"
+    ],
+    "type": "object"
+  },
   "Client": {
     "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
     "properties": {

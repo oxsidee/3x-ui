@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Не вдалося отримати сертифікат"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Сайт для CDN",
+        "node": "Вузол-джерело",
+        "port": "HTTP-порт джерела",
+        "source": "Джерело CDN {{address}}",
+        "host": "Домен CDN",
+        "inbound": "Вхід XHTTP",
+        "website": "Адреса сайту",
+        "stopped": "Джерело CDN зупинено",
+        "saved": "Налаштування джерела CDN збережено"
+      },
       "defaultTag": "Типово",
       "title": "Параметри панелі",
       "save": "Зберегти",

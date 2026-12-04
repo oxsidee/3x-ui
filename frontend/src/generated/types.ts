@@ -514,6 +514,30 @@ export interface BulkExternalLinksResult {
   skipped: number;
 }
 
+export interface CdnOriginConfig {
+  port: number;
+  rules: CdnOriginRule[];
+}
+
+export interface CdnOriginInbound {
+  path: string;
+  remark: string;
+  tag: string;
+}
+
+export interface CdnOriginRule {
+  host: string;
+  inboundTag: string;
+  websiteUrl: string;
+  xhttpPath?: string;
+}
+
+export interface CdnOriginView {
+  config: CdnOriginConfig;
+  inbounds: CdnOriginInbound[];
+  running: boolean;
+}
+
 export interface Client {
   adTag?: string;
   allowedIPs?: string[];

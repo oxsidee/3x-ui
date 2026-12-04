@@ -1485,6 +1485,17 @@
       "pinFetchFailed": "Nepodarilo sa získať certifikát"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Web pre CDN",
+        "node": "Uzol zdroja",
+        "port": "Port HTTP zdroja",
+        "source": "Zdroj CDN {{address}}",
+        "host": "Doména CDN",
+        "inbound": "Vstup XHTTP",
+        "website": "Adresa webu",
+        "stopped": "Zdroj CDN je zastavený",
+        "saved": "Nastavenia zdroja CDN uložené"
+      },
       "defaultTag": "Predvolené",
       "title": "Nastavenia panelu",
       "save": "Uložiť",

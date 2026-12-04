@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "دریافت گواهی ممکن نشد"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "وب‌سایت CDN",
+        "node": "گره مبدأ",
+        "port": "درگاه HTTP مبدأ",
+        "source": "مبدأ CDN {{address}}",
+        "host": "دامنه CDN",
+        "inbound": "ورودی XHTTP",
+        "website": "نشانی وب‌سایت",
+        "stopped": "مبدأ CDN متوقف است",
+        "saved": "تنظیمات مبدأ CDN ذخیره شد"
+      },
       "defaultTag": "پیش‌فرض",
       "title": "تنظیمات پنل",
       "save": "ذخیره",

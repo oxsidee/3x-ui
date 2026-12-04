@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "証明書を取得できませんでした"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "CDN サイト",
+        "node": "オリジンノード",
+        "port": "オリジンの HTTP ポート",
+        "source": "CDN オリジン {{address}}",
+        "host": "CDN ドメイン",
+        "inbound": "XHTTP インバウンド",
+        "website": "サイトのアドレス",
+        "stopped": "CDN オリジンは停止中です",
+        "saved": "CDN オリジン設定を保存しました"
+      },
       "defaultTag": "デフォルト",
       "title": "パネル設定",
       "save": "保存",

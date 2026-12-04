@@ -2442,8 +2442,39 @@ export const sections: readonly Section[] = [
     id: 'settings',
     title: 'Settings',
     description:
-      'Panel configuration and user credentials. All endpoints live under /panel/api/setting and require a logged-in session or Bearer token.',
+      'Panel configuration, user credentials and CDN origin settings. Requires a logged-in session or Bearer token.',
     endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/cdn-origin',
+        summary:
+          'Read the local HTTP CDN origin configuration and eligible loopback XHTTP inbounds.',
+        responseSchema: 'CdnOriginView',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cdn-origin',
+        summary:
+          'Replace the local CDN origin configuration. An empty rules array stops its listener.',
+        requestSchema: { $ref: '#/components/schemas/CdnOriginConfig' },
+        responseSchema: 'CdnOriginView',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/cdn-origin/nodes/:id',
+        summary: 'Read the CDN origin configuration on the selected node.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Node id.' }],
+        responseSchema: 'CdnOriginView',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/cdn-origin/nodes/:id',
+        summary:
+          'Apply the selected node’s CDN origin configuration and check its website backend.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Node id.' }],
+        requestSchema: { $ref: '#/components/schemas/CdnOriginConfig' },
+        responseSchema: 'CdnOriginView',
+      },
       {
         method: 'POST',
         path: '/panel/api/setting/all',

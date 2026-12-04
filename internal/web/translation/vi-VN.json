@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "Không thể lấy chứng chỉ"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "Trang web CDN",
+        "node": "Nút nguồn",
+        "port": "Cổng HTTP nguồn",
+        "source": "Nguồn CDN {{address}}",
+        "host": "Tên miền CDN",
+        "inbound": "Đầu vào XHTTP",
+        "website": "Địa chỉ trang web",
+        "stopped": "Nguồn CDN đã dừng",
+        "saved": "Đã lưu cài đặt nguồn CDN"
+      },
       "defaultTag": "Mặc định",
       "title": "Cài đặt",
       "save": "Lưu",

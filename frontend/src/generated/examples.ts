@@ -522,6 +522,49 @@ export const EXAMPLES: Record<string, unknown> = {
     "errors": 0,
     "skipped": 0
   },
+  "CdnOriginConfig": {
+    "port": 8088,
+    "rules": [
+      {
+        "host": "cdn.example.com",
+        "inboundTag": "in-8080-tcp",
+        "websiteUrl": "http://203.0.113.10:8081",
+        "xhttpPath": "/media/hls/live"
+      }
+    ]
+  },
+  "CdnOriginInbound": {
+    "path": "/media/hls/live",
+    "remark": "Spain",
+    "tag": "in-8080-tcp"
+  },
+  "CdnOriginRule": {
+    "host": "cdn.example.com",
+    "inboundTag": "in-8080-tcp",
+    "websiteUrl": "http://203.0.113.10:8081",
+    "xhttpPath": "/media/hls/live"
+  },
+  "CdnOriginView": {
+    "config": {
+      "port": 8088,
+      "rules": [
+        {
+          "host": "cdn.example.com",
+          "inboundTag": "in-8080-tcp",
+          "websiteUrl": "http://203.0.113.10:8081",
+          "xhttpPath": "/media/hls/live"
+        }
+      ]
+    },
+    "inbounds": [
+      {
+        "path": "/media/hls/live",
+        "remark": "Spain",
+        "tag": "in-8080-tcp"
+      }
+    ],
+    "running": true
+  },
   "Client": {
     "adTag": "0123456789abcdef0123456789abcdef",
     "allowedIPs": [

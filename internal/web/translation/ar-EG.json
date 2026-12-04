@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "تعذّر جلب الشهادة"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "موقع CDN",
+        "node": "عقدة المصدر",
+        "port": "منفذ مصدر HTTP",
+        "source": "مصدر CDN {{address}}",
+        "host": "نطاق CDN",
+        "inbound": "مدخل XHTTP",
+        "website": "عنوان الموقع",
+        "stopped": "مصدر CDN متوقف",
+        "saved": "تم حفظ إعدادات مصدر CDN"
+      },
       "defaultTag": "افتراضي",
       "title": "إعدادات البانل",
       "save": "حفظ",

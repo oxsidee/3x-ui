@@ -430,6 +430,13 @@ export default function CommandPalette() {
         icon: <CloudServerOutlined aria-hidden />,
       },
       {
+        path: '/settings#cdn-origin',
+        title: `${t('menu.settings')} · ${t('pages.settings.cdnOrigin.menu')}`,
+        subtitle: t('pages.settings.cdnOrigin.menu'),
+        keywords: ['cdn', 'website', 'origin', 'xhttp'],
+        icon: <CloudServerOutlined aria-hidden />,
+      },
+      {
         path: '/settings#subscription-formats',
         title: `${t('menu.settings')} · ${t('menu.subFormats')}`,
         subtitle: t('menu.subFormats'),

@@ -1,12 +1,27 @@
 ---
 title: Settings
-description: Panel configuration and user credentials. All endpoints live under
-  /panel/api/setting and require a logged-in session or Bearer token.
+description: Panel configuration, user credentials and CDN origin settings.
+  Requires a logged-in session or Bearer token.
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
+    - depth: 2
+      title: Read the local HTTP CDN origin configuration and eligible loopback XHTTP
+        inbounds.
+      url: '#read-the-local-http-cdn-origin-configuration-and-eligible-loopback-xhttp-inbounds'
+    - depth: 2
+      title: Replace the local CDN origin configuration. An empty rules array stops
+        its listener.
+      url: '#replace-the-local-cdn-origin-configuration-an-empty-rules-array-stops-its-listener'
+    - depth: 2
+      title: Read the CDN origin configuration on the selected node.
+      url: '#read-the-cdn-origin-configuration-on-the-selected-node'
+    - depth: 2
+      title: Apply the selected node’s CDN origin configuration and check its website
+        backend.
+      url: '#apply-the-selected-nodes-cdn-origin-configuration-and-check-its-website-backend'
     - depth: 2
       title: 'Return every panel setting: web server, Telegram bot, subscription,
         security, LDAP. The full JSON blob that the Settings page edits.'
@@ -67,6 +82,17 @@ _openapi:
       url: '#return-the-built-in-default-xray-json-config-template-that-ships-with-this-panel-version'
   structuredData:
     headings:
+      - content: Read the local HTTP CDN origin configuration and eligible loopback
+          XHTTP inbounds.
+        id: read-the-local-http-cdn-origin-configuration-and-eligible-loopback-xhttp-inbounds
+      - content: Replace the local CDN origin configuration. An empty rules array stops
+          its listener.
+        id: replace-the-local-cdn-origin-configuration-an-empty-rules-array-stops-its-listener
+      - content: Read the CDN origin configuration on the selected node.
+        id: read-the-cdn-origin-configuration-on-the-selected-node
+      - content: Apply the selected node’s CDN origin configuration and check its
+          website backend.
+        id: apply-the-selected-nodes-cdn-origin-configuration-and-check-its-website-backend
       - content: 'Return every panel setting: web server, Telegram bot, subscription,
           security, LDAP. The full JSON blob that the Settings page edits.'
         id: return-every-panel-setting-web-server-telegram-bot-subscription-security-ldap-the-full-json-blob-that-the-settings-page-edits
@@ -128,7 +154,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/setting/all","method":"post"},{"path":"/panel/api/setting/defaultSettings","method":"post"},{"path":"/panel/api/setting/factoryDefaults","method":"post"},{"path":"/panel/api/setting/update","method":"post"},{"path":"/panel/api/setting/validateRegex","method":"post"},{"path":"/panel/api/setting/updateUser","method":"post"},{"path":"/panel/api/setting/restartPanel","method":"post"},{"path":"/panel/api/setting/testSmtp","method":"post"},{"path":"/panel/api/setting/testTgBot","method":"post"},{"path":"/panel/api/setting/tgBotCapabilities","method":"post"},{"path":"/panel/api/setting/testDiscord","method":"post"},{"path":"/panel/api/setting/testWechat","method":"post"},{"path":"/panel/api/setting/getDefaultJsonConfig","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/cdn-origin","method":"get"},{"path":"/panel/api/cdn-origin","method":"post"},{"path":"/panel/api/cdn-origin/nodes/{id}","method":"get"},{"path":"/panel/api/cdn-origin/nodes/{id}","method":"post"},{"path":"/panel/api/setting/all","method":"post"},{"path":"/panel/api/setting/defaultSettings","method":"post"},{"path":"/panel/api/setting/factoryDefaults","method":"post"},{"path":"/panel/api/setting/update","method":"post"},{"path":"/panel/api/setting/validateRegex","method":"post"},{"path":"/panel/api/setting/updateUser","method":"post"},{"path":"/panel/api/setting/restartPanel","method":"post"},{"path":"/panel/api/setting/testSmtp","method":"post"},{"path":"/panel/api/setting/testTgBot","method":"post"},{"path":"/panel/api/setting/tgBotCapabilities","method":"post"},{"path":"/panel/api/setting/testDiscord","method":"post"},{"path":"/panel/api/setting/testWechat","method":"post"},{"path":"/panel/api/setting/getDefaultJsonConfig","method":"get"}]} showTitle />
     </>
   );
 }

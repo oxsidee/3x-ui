@@ -1364,6 +1364,17 @@
       "pinFetchFailed": "無法取得憑證"
     },
     "settings": {
+      "cdnOrigin": {
+        "menu": "CDN 網站",
+        "node": "來源節點",
+        "port": "來源 HTTP 連接埠",
+        "source": "CDN 來源 {{address}}",
+        "host": "CDN 網域",
+        "inbound": "XHTTP 入站",
+        "website": "網站位址",
+        "stopped": "CDN 來源已停止",
+        "saved": "CDN 來源設定已儲存"
+      },
       "defaultTag": "預設",
       "title": "面板設定",
       "save": "儲存",

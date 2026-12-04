@@ -2173,6 +2173,96 @@
         ],
         "type": "object"
       },
+      "CdnOriginConfig": {
+        "properties": {
+          "port": {
+            "example": 8088,
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CdnOriginRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "port",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "CdnOriginInbound": {
+        "properties": {
+          "path": {
+            "example": "/media/hls/live",
+            "type": "string"
+          },
+          "remark": {
+            "example": "Spain",
+            "type": "string"
+          },
+          "tag": {
+            "example": "in-8080-tcp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "remark",
+          "tag"
+        ],
+        "type": "object"
+      },
+      "CdnOriginRule": {
+        "properties": {
+          "host": {
+            "example": "cdn.example.com",
+            "type": "string"
+          },
+          "inboundTag": {
+            "example": "in-8080-tcp",
+            "type": "string"
+          },
+          "websiteUrl": {
+            "example": "http://203.0.113.10:8081",
+            "type": "string"
+          },
+          "xhttpPath": {
+            "example": "/media/hls/live",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "inboundTag",
+          "websiteUrl"
+        ],
+        "type": "object"
+      },
+      "CdnOriginView": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/CdnOriginConfig"
+          },
+          "inbounds": {
+            "items": {
+              "$ref": "#/components/schemas/CdnOriginInbound"
+            },
+            "type": "array"
+          },
+          "running": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "config",
+          "inbounds",
+          "running"
+        ],
+        "type": "object"
+      },
       "Client": {
         "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
         "properties": {
@@ -6539,7 +6629,7 @@
     },
     {
       "name": "Settings",
-      "description": "Panel configuration and user credentials. All endpoints live under /panel/api/setting and require a logged-in session or Bearer token."
+      "description": "Panel configuration, user credentials and CDN origin settings. Requires a logged-in session or Bearer token."
     },
     {
       "name": "API Tokens",
@@ -16746,6 +16836,268 @@
                       "type": "string"
                     },
                     "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cdn-origin": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Read the local HTTP CDN origin configuration and eligible loopback XHTTP inbounds.",
+        "operationId": "get_panel_api_cdn_origin",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CdnOriginView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "config": {
+                      "port": 8088,
+                      "rules": [
+                        {
+                          "host": "cdn.example.com",
+                          "inboundTag": "in-8080-tcp",
+                          "websiteUrl": "http://203.0.113.10:8081",
+                          "xhttpPath": "/media/hls/live"
+                        }
+                      ]
+                    },
+                    "inbounds": [
+                      {
+                        "path": "/media/hls/live",
+                        "remark": "Spain",
+                        "tag": "in-8080-tcp"
+                      }
+                    ],
+                    "running": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replace the local CDN origin configuration. An empty rules array stops its listener.",
+        "operationId": "post_panel_api_cdn_origin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CdnOriginConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CdnOriginView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "config": {
+                      "port": 8088,
+                      "rules": [
+                        {
+                          "host": "cdn.example.com",
+                          "inboundTag": "in-8080-tcp",
+                          "websiteUrl": "http://203.0.113.10:8081",
+                          "xhttpPath": "/media/hls/live"
+                        }
+                      ]
+                    },
+                    "inbounds": [
+                      {
+                        "path": "/media/hls/live",
+                        "remark": "Spain",
+                        "tag": "in-8080-tcp"
+                      }
+                    ],
+                    "running": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/cdn-origin/nodes/{id}": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Read the CDN origin configuration on the selected node.",
+        "operationId": "get_panel_api_cdn_origin_nodes_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CdnOriginView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "config": {
+                      "port": 8088,
+                      "rules": [
+                        {
+                          "host": "cdn.example.com",
+                          "inboundTag": "in-8080-tcp",
+                          "websiteUrl": "http://203.0.113.10:8081",
+                          "xhttpPath": "/media/hls/live"
+                        }
+                      ]
+                    },
+                    "inbounds": [
+                      {
+                        "path": "/media/hls/live",
+                        "remark": "Spain",
+                        "tag": "in-8080-tcp"
+                      }
+                    ],
+                    "running": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Apply the selected node’s CDN origin configuration and check its website backend.",
+        "operationId": "post_panel_api_cdn_origin_nodes_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CdnOriginConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CdnOriginView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "config": {
+                      "port": 8088,
+                      "rules": [
+                        {
+                          "host": "cdn.example.com",
+                          "inboundTag": "in-8080-tcp",
+                          "websiteUrl": "http://203.0.113.10:8081",
+                          "xhttpPath": "/media/hls/live"
+                        }
+                      ]
+                    },
+                    "inbounds": [
+                      {
+                        "path": "/media/hls/live",
+                        "remark": "Spain",
+                        "tag": "in-8080-tcp"
+                      }
+                    ],
+                    "running": true
                   }
                 }
               }
