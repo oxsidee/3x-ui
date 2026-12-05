@@ -528,7 +528,7 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "host": "cdn.example.com",
         "inboundTag": "in-8080-tcp",
-        "websiteUrl": "http://203.0.113.10:8081",
+        "websiteUrl": "https://website.example.com",
         "xhttpPath": "/media/hls/live"
       }
     ]
@@ -541,7 +541,7 @@ export const EXAMPLES: Record<string, unknown> = {
   "CdnOriginRule": {
     "host": "cdn.example.com",
     "inboundTag": "in-8080-tcp",
-    "websiteUrl": "http://203.0.113.10:8081",
+    "websiteUrl": "https://website.example.com",
     "xhttpPath": "/media/hls/live"
   },
   "CdnOriginView": {
@@ -551,7 +551,7 @@ export const EXAMPLES: Record<string, unknown> = {
         {
           "host": "cdn.example.com",
           "inboundTag": "in-8080-tcp",
-          "websiteUrl": "http://203.0.113.10:8081",
+          "websiteUrl": "https://website.example.com",
           "xhttpPath": "/media/hls/live"
         }
       ]

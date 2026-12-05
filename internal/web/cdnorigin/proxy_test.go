@@ -38,7 +38,7 @@ func TestOriginKeepsXHTTPAndWebsiteOnTheSameHost(t *testing.T) {
 			t.Errorf("unexpected XHTTP tag %q", tag)
 		}
 		return originInbound{path: routes[0].XhttpPath, target: xhttpURL}, nil
-	}))
+	}, proxyTransport()))
 	defer origin.Close()
 
 	for _, tc := range []struct {

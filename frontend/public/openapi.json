@@ -2225,7 +2225,7 @@
             "type": "string"
           },
           "websiteUrl": {
-            "example": "http://203.0.113.10:8081",
+            "example": "https://website.example.com",
             "type": "string"
           },
           "xhttpPath": {
@@ -16879,7 +16879,7 @@
                         {
                           "host": "cdn.example.com",
                           "inboundTag": "in-8080-tcp",
-                          "websiteUrl": "http://203.0.113.10:8081",
+                          "websiteUrl": "https://website.example.com",
                           "xhttpPath": "/media/hls/live"
                         }
                       ]
@@ -16943,7 +16943,7 @@
                         {
                           "host": "cdn.example.com",
                           "inboundTag": "in-8080-tcp",
-                          "websiteUrl": "http://203.0.113.10:8081",
+                          "websiteUrl": "https://website.example.com",
                           "xhttpPath": "/media/hls/live"
                         }
                       ]
@@ -17010,7 +17010,7 @@
                         {
                           "host": "cdn.example.com",
                           "inboundTag": "in-8080-tcp",
-                          "websiteUrl": "http://203.0.113.10:8081",
+                          "websiteUrl": "https://website.example.com",
                           "xhttpPath": "/media/hls/live"
                         }
                       ]
@@ -17085,7 +17085,7 @@
                         {
                           "host": "cdn.example.com",
                           "inboundTag": "in-8080-tcp",
-                          "websiteUrl": "http://203.0.113.10:8081",
+                          "websiteUrl": "https://website.example.com",
                           "xhttpPath": "/media/hls/live"
                         }
                       ]

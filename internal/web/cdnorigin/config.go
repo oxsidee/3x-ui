@@ -24,7 +24,7 @@ const settingsKey = "cdnOriginConfig"
 type CdnOriginRule struct {
 	Host       string `json:"host" example:"cdn.example.com"`
 	InboundTag string `json:"inboundTag" example:"in-8080-tcp"`
-	WebsiteURL string `json:"websiteUrl" example:"http://203.0.113.10:8081"`
+	WebsiteURL string `json:"websiteUrl" example:"https://website.example.com"`
 	XhttpPath  string `json:"xhttpPath,omitempty" example:"/media/hls/live"`
 }
 
@@ -118,11 +118,33 @@ func normalizeWebsite(raw string) (*url.URL, error) {
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") ||
 		target.User != nil || target.RawQuery != "" || target.ForceQuery || target.Fragment != "" ||
 		(target.Path != "" && target.Path != "/") {
-		return nil, errors.New("the website address must be an HTTP(S) IP address and port")
+		return nil, errors.New("the website address must be an HTTP(S) origin")
 	}
-	ip, ipErr := netip.ParseAddr(target.Hostname())
-	port, portErr := strconv.Atoi(target.Port())
-	if ipErr != nil || ip.Zone() != "" || !ip.Unmap().IsGlobalUnicast() || portErr != nil || port < 1 || port > 65535 {
+	port := target.Port()
+	if port != "" {
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 1 || number > 65535 {
+			return nil, errors.New("the website port must be 1-65535")
+		}
+		port = strconv.Itoa(number)
+	}
+	host, err := netsafe.NormalizeHost(strings.TrimSuffix(target.Hostname(), "."))
+	if err != nil {
+		return nil, err
+	}
+	ip, ipErr := netip.ParseAddr(host)
+	if ipErr != nil {
+		if !strings.Contains(host, ".") {
+			return nil, errors.New("the website needs a domain name or an IP address")
+		}
+		target.Host = strings.ToLower(host)
+		if port != "" {
+			target.Host = net.JoinHostPort(target.Host, port)
+		}
+		target.Path, target.RawPath = "", ""
+		return target, nil
+	}
+	if ip.Zone() != "" || !ip.Unmap().IsGlobalUnicast() {
 		return nil, errors.New("the website needs a separate unicast IP address and a valid port")
 	}
 	addresses, err := net.InterfaceAddrs()
@@ -135,13 +157,16 @@ func normalizeWebsite(raw string) (*url.URL, error) {
 			return nil, errors.New("the website IP must differ from the CDN node IP")
 		}
 	}
-	target.Host = net.JoinHostPort(ip.Unmap().String(), strconv.Itoa(port))
-	target.Path = ""
+	if port == "" {
+		return nil, errors.New("an IP website address needs an explicit port")
+	}
+	target.Host = net.JoinHostPort(ip.Unmap().String(), port)
+	target.Path, target.RawPath = "", ""
 	return target, nil
 }
 
 func checkWebsite(ctx context.Context, host string, target *url.URL) error {
-	transport := proxyTransport()
+	transport := websiteTransport()
 	defer transport.CloseIdleConnections()
 	client := http.Client{
 		Transport:     transport,
@@ -152,7 +177,7 @@ func checkWebsite(ctx context.Context, host string, target *url.URL) error {
 	if err != nil {
 		return err
 	}
-	req.Host = host
+	req.Host = websiteHost(target, host)
 	response, err := client.Do(req)
 	if err != nil {
 		return err

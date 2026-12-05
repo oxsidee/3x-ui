@@ -102,7 +102,7 @@ func (m *Manager) apply(ctx context.Context, config CdnOriginConfig, persist boo
 	}
 
 	if nextServer != nil {
-		handler := newOriginHandler(next.Rules, readInbound)
+		handler := newOriginHandler(next.Rules, readInbound, websiteTransport())
 		nextServer.handler.Store(&handler)
 	}
 	m.config, m.server = next, nextServer

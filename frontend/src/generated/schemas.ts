@@ -2199,7 +2199,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "websiteUrl": {
-        "example": "http://203.0.113.10:8081",
+        "example": "https://website.example.com",
         "type": "string"
       },
       "xhttpPath": {

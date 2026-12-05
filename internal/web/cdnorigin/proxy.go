@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
 )
 
 type originInbound struct {
@@ -38,6 +40,43 @@ func proxyTransport() *http.Transport {
 	}
 }
 
+func websiteTransport() *http.Transport {
+	transport := proxyTransport()
+	direct := transport.DialContext
+	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		if net.ParseIP(host) != nil {
+			return direct(ctx, network, address)
+		}
+		return netsafe.SSRFGuardedDialContext(ctx, network, address)
+	}
+	return transport
+}
+
+func websiteHost(target *url.URL, cdnHost string) string {
+	if net.ParseIP(target.Hostname()) != nil {
+		return cdnHost
+	}
+	return target.Host
+}
+
+func effectivePort(u *url.URL, fallbackScheme string) string {
+	if port := u.Port(); port != "" {
+		return port
+	}
+	scheme := u.Scheme
+	if scheme == "" {
+		scheme = fallbackScheme
+	}
+	if scheme == "https" {
+		return "443"
+	}
+	return "80"
+}
+
 func rewriteTarget(request *httputil.ProxyRequest, target *url.URL) {
 	request.Out.URL.Scheme = target.Scheme
 	request.Out.URL.Host = target.Host
@@ -51,7 +90,7 @@ func proxyError(w http.ResponseWriter, _ *http.Request, _ error) {
 	http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
 }
 
-func newOriginHandler(rules []CdnOriginRule, lookup func(context.Context, string) (originInbound, error)) http.Handler {
+func newOriginHandler(rules []CdnOriginRule, lookup func(context.Context, string) (originInbound, error), siteTransport http.RoundTripper) http.Handler {
 	transport := proxyTransport()
 	type hostRoute struct {
 		config CdnOriginRule
@@ -61,13 +100,20 @@ func newOriginHandler(rules []CdnOriginRule, lookup func(context.Context, string
 	for _, rule := range rules {
 		target, _ := url.Parse(rule.WebsiteURL)
 		hosts[rule.Host] = hostRoute{config: rule, site: &httputil.ReverseProxy{
-			Transport:    transport,
+			Transport:    siteTransport,
 			ErrorHandler: proxyError,
-			Rewrite:      func(request *httputil.ProxyRequest) { rewriteTarget(request, target) },
+			Rewrite: func(request *httputil.ProxyRequest) {
+				rewriteTarget(request, target)
+				request.Out.Host = websiteHost(target, request.In.Host)
+			},
 			ModifyResponse: func(response *http.Response) error {
 				location, err := url.Parse(response.Header.Get("Location"))
-				if err == nil && strings.EqualFold(location.Host, target.Host) {
+				if err == nil && strings.EqualFold(location.Hostname(), target.Hostname()) &&
+					effectivePort(location, target.Scheme) == effectivePort(target, target.Scheme) {
 					location.Scheme, location.Host = "", ""
+					if location.Path == "" {
+						location.Path = "/"
+					}
 					response.Header.Set("Location", location.String())
 				}
 				return nil

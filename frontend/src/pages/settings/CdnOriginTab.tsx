@@ -107,7 +107,7 @@ function CdnOriginForm({ nodeId, address, view }: { nodeId: number; address: str
                   label={t('pages.settings.cdnOrigin.website')}
                   rules={[{ required: true, type: 'url' }]}
                 >
-                  <Input placeholder="http://203.0.113.10:8081" />
+                  <Input placeholder="https://website.example.com" />
                 </Form.Item>
                 <Button danger onClick={() => remove(name)}>
                   {t('delete')}
